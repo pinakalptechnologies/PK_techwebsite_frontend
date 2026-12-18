@@ -1,0 +1,173 @@
+# Pinakalp — Precise execution of imagination
+
+> Pinakalp is a multi-domain custom engineering studio delivering Software, AI, Data, and Security engineering—covering web software, applied AI, computer vision, distributed scrapers, data pipelines, cloud infrastructure, growth technology, and Web3 systems. Every service is deliverable purely through web browsers, cloud servers, APIs, network infrastructure, or browser extensions (strictly no native Android, iOS, or Windows desktop applications).
+
+## Core Commercial & Billing Model
+
+- **Custom Requirement Scoping:** Pinakalp does not lock clients into rigid plan tiers or publish fixed rate tables. Every engagement is scoped directly around concrete architecture, integrations, and operational requirements.
+- **100% Direct Pass-Through Billing:** Cloud servers, GPUs, third-party LLM/API tokens, residential proxies, domains, SSL, security hardware, and external audits remain registered on the client's own accounts and are billed at direct pass-through with zero markup.
+- **Engagement Formats:** Paid Discovery & Architecture Blueprint, Fixed-Scope Milestone Build, Phased Modular Rollout, and Monthly AMC / SLA Retainer.
+
+## Primary Pages
+
+- **Home (`/`):** Executive landing page organized around our 4 pillars (Software, AI, Data, Security), client sector matrix, featured systems, 13-sector orbital dial, impact CTA & founder FAQs, and footer routing.
+- **Systems & Capabilities (`/services`):** Interactive 4-pillar deck (`Software`, `AI`, `Data`, `Security`), 4-row 13-sector overview, orbital 13-domain dial, 115-service capability explorer, Executive vs. Technical toggle, infrastructure prerequisites, and direct pass-through transparency.
+- **Work (`/work`):** Engineering case studies (Multi-Plant Steel Manufacturing ERP, AI Guardrails & Agentic Workflows, Distributed Scraper & Data Pipelines).
+- **About (`/about`):** Studio overview page.
+- **Project Scoping (`/request`):** Open-ended project scoping intake (Name, optional Company, Phone, optional Email, optional domain/contact pills, and free-form project description).
+
+## All 13 Engineering Domains & 115 Services
+
+### 1. Core Business Software
+Prerequisites: Domains & SSL, cloud/local servers, databases & storage, backups & DR, CDN, APIs, IAM, DevOps & CI/CD, monitoring, peripheral hardware (scanners, printers, biometrics), local networking, data migration, security audits.
+1. ERP — Enterprise Resource Planning for finance, manufacturing, and multi-branch operations
+2. CRM — Customer Relationship Management and sales pipeline systems
+3. HRMS / HRIS — Payroll, attendance, shift rostering, leave, and performance portals
+4. WMS — Warehouse Management and barcode/QR bin-tracking systems
+5. SCM — Supply Chain, procurement, vendor bidding, and purchase order platforms
+6. IMS — Inventory, stock ledger, and fixed-asset management systems
+7. MES — Manufacturing Execution, shop-floor production, and wastage-tracking dashboards
+8. PMS — Project, task, sprint, and team resource allocation tools
+9. DMS — Document Management, version control, and web-based e-signature workflows
+10. Accounting & Billing — Automated invoicing, GST/VAT tax compliance, and ledger portals
+11. ITSM & Helpdesk — Support ticketing, SLA tracking, and internal IT request portals
+12. LMS — Learning Management Systems, employee onboarding, and certification portals
+13. Client & Vendor Portals — Self-service dashboards for order tracking, quotes, and statements
+14. Booking & Dispatch — Appointment scheduling, field-service routing, and fleet dispatch software
+15. Multi-Tenant SaaS Products — Subscription-billed web applications built for external resale
+
+### 2. AI, LLM Models & Agentic Systems
+Prerequisites: AI/LLM & third-party APIs, GPU servers (cloud or local), vector databases, data pipelines, telecom & VoIP minutes, guardrails, observability & evals, dataset licensing, compliance & audit logs.
+1. RAG Knowledge Bases — Private AI search over company PDFs, spreadsheets, and databases
+2. Autonomous AI Agents — Multi-step agents executing sales, support, HR, or ops workflows
+3. Omnichannel AI Chatbots — Web widgets, WhatsApp Cloud API, Slack, Discord, and Telegram bots
+4. Real-Time AI Voice Agents — Inbound/outbound phone support, lead qualification, and IVR replacement
+5. Self-Hosted LLM APIs — Private deployment and fine-tuning of open-weight language models
+6. Document Intelligence & OCR — Automated extraction from invoices, receipts, KYC docs, and contracts
+7. AI Evaluation & Observability Suites — Prompt regression testing, drift tracking, and token-cost monitoring
+8. Recommendation & Matching Engines — Personalized product, job, or candidate ranking APIs
+9. Predictive ML Pipelines — Demand forecasting, churn prediction, dynamic pricing, and anomaly detection
+10. Generative Media Pipelines — Automated API workflows for bulk marketing copy, images, audio, and video
+11. MCP Servers & AI Tooling — Custom connectors allowing LLMs to safely read and write internal business systems
+12. AI Governance & Approval Dashboards — Human-in-the-loop review gates and audit logs for regulated AI workflows
+
+### 3. Security, Firewalls & AI Defense
+Prerequisites: Firewalls, security hardware (HSMs, sensors, hardware keys), DDoS protection, SIEM/SOAR/DevSecOps licenses, threat-intelligence feeds, IAM & encryption vaults, log storage, penetration testing, compliance audits.
+1. WAF — Web Application Firewalls and reverse-proxy traffic filtering
+2. Cloud Firewall & Policy Automation — Centralized firewall rule orchestration across cloud and hybrid networks
+3. DDoS & Bot Mitigation — Rate-limiting gateways, IP reputation filtering, and traffic scrubbing
+4. IAM & Zero-Trust Gateways — Single Sign-On, Role-Based Access Control, and identity-aware proxies
+5. SIEM Platforms — Centralized security log aggregation, correlation, and alerting dashboards
+6. SOAR & AI-SOC Systems — Automated incident triage, threat response playbooks, and alert enrichment
+7. Vulnerability & Attack Surface Scanners — Automated port, subdomain, SSL, and web-app security auditing
+8. DevSecOps Pipelines — Static/dynamic code analysis, secret leak detection, and dependency scanning
+9. CSPM & CNAPP — Cloud security posture monitoring and runtime workload threat detection
+10. Prompt Firewalls & LLM Guardrails — Real-time blocking of prompt injections, jailbreaks, and sensitive data leaks
+11. AI Red-Teaming & Agent Sandboxing — Isolated execution environments and automated adversarial testing for AI models
+12. Shadow AI & Compliance Platforms — Unapproved AI discovery and automated SOC 2, ISO 27001, or GDPR evidence trackers
+13. Threat Intelligence & Brand Monitors — Honeypots, leaked credential trackers, and domain-spoofing alerts
+14. Secrets Vaults & Encryption Services — Automated API key rotation, tokenization, and encrypted credential storage
+
+### 4. Scrapers, Crawlers & Data Extraction
+Prerequisites: Servers & browser grids, proxies, anti-bot & CAPTCHA APIs, job queues & schedulers, databases & storage, bandwidth & data egress, monitoring & alerting, legal & compliance reviews.
+1. Distributed Web Scrapers — High-volume headless browser and HTTP crawlers
+2. Anti-Bot & Proxy Infrastructure — Rotating residential/ISP proxy managers and session-handling layers
+3. Competitor Price & Stock Monitors — Real-time e-commerce catalog, MAP, and discount trackers
+4. B2B Lead Generation Scrapers — Automated extraction from business directories, maps, registries, and public listings
+5. Market & Aggregator Feeds — Real estate, travel, job board, freight, and commodity data consolidators
+6. Regulatory, Tender & RFP Monitors — Scheduled scraping of government portals, grants, and public bids
+7. Financial & News Intelligence — Earnings filings, press release, and market-moving event scrapers
+8. Social Listening & Review Scrapers — Brand mention, review aggregation, and sentiment pipelines
+9. Website Change Detection Systems — Automated alerts when target web pages, pricing tables, or terms change
+10. Dataset-as-a-Service — Cleaned, deduplicated recurring data feeds delivered via API, webhook, or CSV
+
+### 5. Surveillance, Computer Vision & Cloud Monitoring
+Prerequisites: Cameras & optics, physical access hardware, IoT/GPS sensors & SIM plans, edge/NVR & GPU servers, local networking & UPS, failover internet, streaming bandwidth, archival storage, encryption.
+1. Cloud VMS — Browser-based Video Management Systems ingesting live RTSP/IP camera streams
+2. AI CCTV Analytics — Automated intrusion, perimeter breach, fire/smoke, and loitering alert systems
+3. ANPR / LPR Systems — Automatic License Plate Recognition for parking, tolls, and factory gates
+4. Retail & Crowd Analytics — Footfall counters, heatmaps, dwell-time trackers, and queue alerts
+5. Industrial PPE & Safety Vision — Live camera checks for helmets, vests, and restricted-zone violations
+6. Automated Visual QC — Cloud/edge camera pipelines detecting manufacturing defects on assembly lines
+7. Facial Recognition Portals — Web-based access logs and touchless employee attendance verification
+8. Fleet, GPS & IoT Telemetry — Live map dashboards, sensor ingestion APIs, and geofencing alert engines
+9. Cloud Audit & Activity Monitoring — Browser-level user session tracking, access logs, and insider-threat alerts
+
+### 6. Databases, Storage & Data Engineering
+Prerequisites: Database & storage servers, data warehouses & search clusters, ETL & streaming infrastructure, backups & DR, bandwidth, private networking & encryption, BI licenses, migration & tuning.
+1. Custom Database Architecture — High-availability SQL/NoSQL schema design, sharding, and multi-region replication
+2. Vector & Hybrid Search Infrastructure — Dedicated embedding stores for semantic and full-text search
+3. Data Warehouses & Lakehouses — Centralized analytical databases for multi-source reporting
+4. Automated ETL / ELT Pipelines — Scheduled and real-time Change Data Capture pipelines moving data between tools
+5. Private Object Storage Clusters — Self-hosted S3-compatible file, media, and archival storage servers
+6. Database Tuning & Migration — Zero-downtime cloud migrations, indexing optimization, and query refactoring
+7. Backup & Disaster Recovery — Automated encrypted snapshots, off-site replication, and point-in-time recovery
+8. Master Data Management — Automated record deduplication, schema validation, and data-cleaning engines
+9. Business Intelligence & Reporting — Live executive KPI dashboards, drill-down charts, and scheduled PDF/Excel reports
+
+### 7. APIs, Integrations & Workflow Automation
+Prerequisites: Servers & containers, API gateways & portals, third-party APIs & connectors, message queues & caching, RPA/automation runners, VPN/tunnel & legacy bridges, SSL/mTLS certificates, monitoring.
+1. Custom Backend APIs — High-throughput REST, GraphQL, gRPC, and real-time WebSocket services
+2. API Gateways & Monetization — Rate limiting, API key provisioning, developer portals, and usage billing
+3. iPaaS & Webhook Orchestrators — Custom middleware connecting ERPs, CRMs, shipping carriers, and accounting tools
+4. Cloud RPA — Server-hosted browser automation replacing repetitive copy-paste back-office work
+5. Legacy System Wrappers — Modern web APIs and dashboards layered over old on-premise databases
+6. Unified Notification Engines — Centralized routing across transactional email, SMS, WhatsApp, and webhooks
+7. Distributed Job & Batch Systems — Background queues for heavy report generation, video processing, and bulk imports
+
+### 8. E-Commerce, Marketplaces & FinTech
+Prerequisites: Domains, SSL & CDN, servers & databases, APIs, payment gateway & banking fees, HSMs, DDoS & fraud protection, PCI/security audits, financial licenses & reconciliation tools.
+1. Headless Storefronts & B2B Portals — Custom web shops with tiered wholesale pricing and credit limits
+2. Multi-Vendor Marketplaces — Platforms with vendor onboarding, split payouts, escrow, and commission engines
+3. Subscription & Metering Engines — Recurring billing, seat management, usage tracking, and dunning automation
+4. Payment Reconciliation Systems — Multi-gateway checkout routers and automated bank-statement matching
+5. Dynamic Pricing & Loyalty Engines — Rule-based discounting, referral wallets, and coupon management APIs
+6. Fraud Detection & KYC/AML — Real-time transaction risk scoring and automated identity-verification pipelines
+7. Algorithmic Trading & Portfolio Tools — Exchange API bots, backtesting servers, and live risk dashboards
+8. Lending & Collection Portals — Loan origination, automated credit scoring, EMI schedules, and recovery tracking
+
+### 9. Cloud Infrastructure, DevOps & Networking
+Prerequisites: Cloud or local compute, networking & UPS, DNS, load balancers & CDN, egress bandwidth, VPN & private networking, CI/CD & container registries, backups & DR, APM & FinOps tools.
+1. Containerization & Orchestration — Dockerized deployments, Kubernetes clusters, and auto-scaling infrastructure
+2. CI/CD & Infrastructure-as-Code — Automated build, test, zero-downtime deployment, and Terraform provisioning
+3. High-Availability Networking — Load balancers, reverse proxies, CDN caching, and multi-region failover setups
+4. Observability & APM Stacks — Uptime monitoring, distributed request tracing, log search, and pager alerting
+5. FinOps & Cloud Cost Optimization — Automated idle-resource shutdowns and cloud-spend analytics dashboards
+6. Private VPN & Mesh Networks — Encrypted site-to-site and remote-access networking (WireGuard/Tailscale management)
+7. Managed Open-Source Hosting — Hosting and maintaining private self-hosted alternatives to expensive SaaS tools
+
+### 10. Web Platforms, Browser Tools & Communications
+Prerequisites: Domains, DNS & SSL, servers & CMS hosting, CDN & streaming bandwidth, video transcoding & media storage, SMTP infrastructure, WebSocket/media servers, browser store registrations.
+1. Corporate Websites & Headless CMS — High-speed marketing sites with custom content-management backends
+2. Progressive Web Apps — Installable, offline-capable mobile web apps delivered via browser without app stores
+3. Browser Extensions — Chrome, Edge, and Firefox plugins for CRM overlays, scraping, and workflow shortcuts
+4. Real-Time Collaboration Platforms — WebRTC video/audio rooms, live co-editing docs, and interactive whiteboards
+5. Community & Membership Portals — Gated forums, paid directories, and subscription content platforms
+6. Live Streaming & VOD Pipelines — Server-side video transcoding, HLS delivery, and webinar hosting portals
+7. Email Infrastructure & Deliverability — Custom SMTP servers, DNS authentication, and automated inbox warm-up engines
+
+### 11. Marketing, SEO & Growth Tech
+Prerequisites: Domains & mailboxes, servers & databases, CDN & caching, APIs, data warehouses & analytics, email/outreach infrastructure, testing & tracking software, affiliate payout infrastructure.
+1. Programmatic SEO Platforms — Database-driven dynamic landing pages generated at scale
+2. AI Search / GEO Monitoring — Tracking and optimizing brand visibility inside AI assistants and search engines
+3. Server-Side Analytics & Attribution — First-party event tracking bypassing browser ad-blockers
+4. Ad Spend & ROI Aggregators — Unified dashboards pulling live metrics from Google, Meta, and LinkedIn Ads
+5. Affiliate & Influencer Portals — Custom tracking links, conversion attribution, and automated commission payouts
+6. Omnichannel Outreach Sequencers — Automated cold email, WhatsApp, and social follow-up campaign engines
+7. Experimentation & Feature Flags — Web A/B testing servers, funnel analytics, and staged feature rollouts
+
+### 12. Industry-Specific Vertical Systems
+Prerequisites: Domains & SSL, servers & databases, encrypted archival storage, APIs, vertical hardware/peripherals (POS, sensors, medical/logistics gear), regulatory compliance & security audits.
+1. Real Estate & Construction — Property listing portals, compliance trackers, broker CRMs, and tenant/lease billing
+2. Healthcare & Telemedicine — Web EHR/EMR systems, browser telehealth clinics, lab report portals, and claims automation
+3. Logistics & Freight — Transport Management Systems, route optimization APIs, freight bidding, and live parcel tracking
+4. Legal & Regulatory Tech — Contract lifecycle management, case-file portals, and automated compliance trackers
+5. Hospitality & Food Tech — Browser-based Cloud POS, table/room booking engines, kitchen displays, and channel managers
+6. Education & Assessment — Online exam engines, browser-based AI proctoring, automated grading, and student portals
+
+### 13. Blockchain, Web3 & Cryptographic Services
+Prerequisites: Blockchain nodes & RPC services, servers & databases, APIs, decentralized storage, network gas & paymaster funds, custody/HSMs, smart-contract security audits, exploit monitoring.
+1. Smart Contract Systems — Automated escrow, treasury, and settlement contracts with web dashboards
+2. On-Chain Indexers & Analytics — Real-time blockchain data scraping, wallet tracking, and alert APIs
+3. Tamper-Proof Audit Ledgers — Cryptographically verifiable supply-chain provenance and document timestamping
+4. Decentralized Identity & Verification — Cryptographic credential issuing and browser-based verification portals
