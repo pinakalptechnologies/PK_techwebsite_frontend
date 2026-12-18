@@ -72,13 +72,22 @@ function waveClips(
     outers.push(edgeAt(x, progress, aspect, waveHeight, waveWidth, wavePosition, softness))
   }
 
+  const band: string[] = []
+  for (let i = 0; i < xs.length; i++) {
+    band.push(`${pct(xs[i])} ${pct(1 - outers[i])}`)
+  }
+  for (let i = xs.length - 1; i >= 0; i--) {
+    band.push(`${pct(xs[i])} ${pct(1 - (outers[i] - 0.008))}`)
+  }
+
   const clients = ["0% 100%", "100% 100%"]
   for (let i = xs.length - 1; i >= 0; i--) {
-    clients.push(`${pct(xs[i])} ${pct(1 - (outers[i] - 0.12))}`)
+    clients.push(`${pct(xs[i])} ${pct(1 - outers[i])}`)
   }
 
   return {
     clients: `polygon(${clients.join(",")})`,
+    band: `polygon(${band.join(",")})`,
     xs,
     outers,
   }
@@ -107,6 +116,7 @@ export function ScrollGradientReveal({
   const shiftRef = useRef<HTMLDivElement>(null)
   const glassRef = useRef<HTMLDivElement>(null)
   const maskPathRef = useRef<SVGPathElement>(null)
+  const fogPathRef = useRef<SVGPathElement>(null)
   const [reduce, setReduce] = useState(false)
 
   useEffect(() => {
@@ -125,7 +135,8 @@ export function ScrollGradientReveal({
     const shiftEl = shiftRef.current
     const glassEl = glassRef.current
     const maskPath = maskPathRef.current
-    if (!track || !stage || !afterEl || !shiftEl || !glassEl || !maskPath) return
+    const fogPath = fogPathRef.current
+    if (!track || !stage || !afterEl || !shiftEl || !glassEl || !maskPath || !fogPath) return
 
     let shown = -1
     let raf = 0
@@ -148,15 +159,15 @@ export function ScrollGradientReveal({
       lastTarget = target
       const crest = edgeAt(wavePosition, target, aspect, waveHeight, waveWidth, wavePosition, softness)
       if (phase === null) {
-        phase = crest > 0.4999 ? "clients" : "hero"
-      } else if (phase === "hero" && goingDown && crest >= 0.5 && !lock) {
+        phase = crest >= 0.3 ? "clients" : "hero"
+      } else if (phase === "hero" && goingDown && crest >= 0.3 && !lock) {
         lock = true
         phase = "clients"
         window.scrollTo({ top: window.scrollY + rect.top + travel, behavior: "auto" })
         requestAnimationFrame(() => {
           lock = false
         })
-      } else if (phase === "clients" && goingUp && crest <= 0.5 && !lock) {
+      } else if (phase === "clients" && goingUp && crest <= 0.3 && !lock) {
         lock = true
         phase = "hero"
         window.scrollTo({ top: window.scrollY + rect.top, behavior: "auto" })
@@ -173,15 +184,42 @@ export function ScrollGradientReveal({
       }
 
       const clips = waveClips(shown, aspect, waveHeight, waveWidth, wavePosition, softness)
-      setClip(afterEl, clips.clients)
-      let d = ""
+      setClip(afterEl, "none")
+      afterEl.style.mask = "url(#sgr-crest-mask)"
+      afterEl.style.setProperty("-webkit-mask", "url(#sgr-crest-mask)")
+      setClip(glassEl, "none")
+      glassEl.style.mask = "url(#sgr-fog-mask)"
+      glassEl.style.setProperty("-webkit-mask", "url(#sgr-fog-mask)")
+      const bleed = 180
+      const firstY = (1 - clips.outers[0]) * view
+      const lastY = (1 - clips.outers[clips.outers.length - 1]) * view
+      let d = `M${(-bleed).toFixed(1)} ${firstY.toFixed(1)} `
       for (let i = 0; i < clips.xs.length; i++) {
         const px = clips.xs[i] * stageWidth
         const py = (1 - clips.outers[i]) * view
-        d += `${i === 0 ? "M" : "L"}${px.toFixed(1)} ${py.toFixed(1)} `
+        d += `L${px.toFixed(1)} ${py.toFixed(1)} `
       }
-      d += `L${stageWidth.toFixed(1)} ${(view * 2).toFixed(1)} L0 ${(view * 2).toFixed(1)} Z`
+      d += `L${(stageWidth + bleed).toFixed(1)} ${lastY.toFixed(1)} `
+      d += `L${(stageWidth + bleed).toFixed(1)} ${(view * 2).toFixed(1)} L${(-bleed).toFixed(1)} ${(view * 2).toFixed(1)} Z`
       maskPath.setAttribute("d", d)
+      const fogDepth = 0.17
+      let fog = `M${(-bleed).toFixed(1)} ${firstY.toFixed(1)} `
+      for (let i = 0; i < clips.xs.length; i++) {
+        const px = clips.xs[i] * stageWidth
+        const py = (1 - clips.outers[i]) * view
+        fog += `L${px.toFixed(1)} ${py.toFixed(1)} `
+      }
+      fog += `L${(stageWidth + bleed).toFixed(1)} ${lastY.toFixed(1)} `
+      const lastInner = (1 - (clips.outers[clips.outers.length - 1] - fogDepth)) * view
+      const firstInner = (1 - (clips.outers[0] - fogDepth)) * view
+      fog += `L${(stageWidth + bleed).toFixed(1)} ${lastInner.toFixed(1)} `
+      for (let i = clips.xs.length - 1; i >= 0; i--) {
+        const px = clips.xs[i] * stageWidth
+        const py = (1 - (clips.outers[i] - fogDepth)) * view
+        fog += `L${px.toFixed(1)} ${py.toFixed(1)} `
+      }
+      fog += `L${(-bleed).toFixed(1)} ${firstInner.toFixed(1)} Z`
+      fogPath.setAttribute("d", fog)
 
       const past = Math.max(0, -rect.top - travel)
       shiftEl.style.transform = `translate3d(0, ${-Math.min(overflow, past)}px, 0)`
@@ -231,7 +269,7 @@ export function ScrollGradientReveal({
       <svg className="sgr-defs" aria-hidden="true" width="0" height="0">
         <filter id="sgr-wave-distort" x="-10%" y="-40%" width="120%" height="180%" colorInterpolationFilters="sRGB">
           <feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves="2" seed="4" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="40" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
       <div ref={stageRef} className="sgr-stage">
@@ -243,10 +281,16 @@ export function ScrollGradientReveal({
         </div>
         <svg className="sgr-feather-svg" aria-hidden="true">
           <filter id="sgr-feather" x="-20%" y="-40%" width="140%" height="180%">
-            <feGaussianBlur stdDeviation="36" />
+            <feGaussianBlur stdDeviation="48" />
           </filter>
-          <mask id="sgr-crest-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+          <mask id="sgr-crest-mask" maskUnits="userSpaceOnUse" x="-25%" y="-30%" width="150%" height="180%">
             <path ref={maskPathRef} fill="white" filter="url(#sgr-feather)" d="" />
+          </mask>
+          <filter id="sgr-fog-blur" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="16" />
+          </filter>
+          <mask id="sgr-fog-mask" maskUnits="userSpaceOnUse" x="-10%" y="-20%" width="120%" height="140%">
+            <path ref={fogPathRef} fill="white" filter="url(#sgr-fog-blur)" d="" />
           </mask>
         </svg>
         <div ref={glassRef} className="sgr-glass" aria-hidden="true">

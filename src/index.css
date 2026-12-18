@@ -5935,17 +5935,18 @@ html:has(.site) body {
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  mask: url(#sgr-crest-mask);
-  -webkit-mask: url(#sgr-crest-mask);
+  mask: url(#sgr-fog-mask);
+  -webkit-mask: url(#sgr-fog-mask);
   background:
     linear-gradient(180deg,
-      rgba(255, 255, 255, 0.2) 0%,
-      rgba(255, 255, 255, 0.05) 42%,
-      rgba(255, 255, 255, 0) 58%,
-      rgba(255, 255, 255, 0.07) 100%),
-    rgba(255, 255, 255, 0.06);
-  backdrop-filter: url(#sgr-wave-distort) blur(13px) saturate(115%) brightness(1.04);
-  -webkit-backdrop-filter: url(#sgr-wave-distort) blur(13px) saturate(115%) brightness(1.04);
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.015) 45%,
+      rgba(255, 255, 255, 0) 55%,
+      rgba(255, 255, 255, 0.03) 100%),
+    rgba(255, 255, 255, 0.03);
+  filter: none;
+  backdrop-filter: url(#sgr-wave-distort) blur(14px) saturate(115%) brightness(1.04);
+  -webkit-backdrop-filter: url(#sgr-wave-distort) blur(14px) saturate(115%) brightness(1.04);
 }
 
 .sgr-rim {
@@ -5953,11 +5954,11 @@ html:has(.site) body {
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  mask: url(#sgr-crest-mask);
-  -webkit-mask: url(#sgr-crest-mask);
-  background: linear-gradient(90deg, transparent 0%, transparent 42%, rgba(255, 186, 120, 0.45) 68%, rgba(120, 190, 255, 0.55) 100%);
-  mix-blend-mode: screen;
-  opacity: 0.85;
+  mask: none;
+  -webkit-mask: none;
+  filter: none;
+  background: none;
+  opacity: 0;
 }
 
 .sgr-feather-svg {
@@ -5972,7 +5973,7 @@ html:has(.site) body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: calc(var(--sgr-grain, 4) * 0.04);
+  opacity: calc(var(--sgr-grain, 4) * 0.035);
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
@@ -5988,8 +5989,7 @@ html:has(.site) body {
 /* 2. Client Logos Grid (img 1 + img 2: separated tiles, dynamic header, canvas contour lines) */
 .clients-section {
   width: 100%;
-  padding: clamp(56px, 8vh, 96px) 28px;
-  padding: clamp(56px, 8vh, 96px) clamp(24px, 2.6vw, 48px);
+  padding: clamp(128px, 18vh, 210px) clamp(24px, 2.6vw, 48px) clamp(56px, 8vh, 96px);
   background: #000000;
 }
 
@@ -6005,15 +6005,15 @@ html:has(.site) body {
   align-items: center;
   gap: 0.4ch;
   min-height: 1.4em;
-  font-size: clamp(20px, 2.2vw, 28px);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  margin-bottom: 24px;
+  font-size: clamp(34px, 4vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  margin-bottom: 28px;
 }
 
 .clients-eyebrow-muted {
   color: #fcfcfc;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .clients-eyebrow-active {
@@ -6021,7 +6021,7 @@ html:has(.site) body {
   align-items: center;
   gap: 6px;
   color: #fcfcfc;
-  font-weight: 700;
+  font-weight: 800;
   opacity: 0;
   transform: translate3d(-6px, 0, 0);
   transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
@@ -6661,7 +6661,10 @@ html:has(.site) body {
     padding: 84px 20px 76px;
   }
 
-  .clients-section,
+  .clients-section {
+    padding: 96px 20px 48px;
+  }
+
   .impact-faq-section {
     padding: 48px 20px;
   }
