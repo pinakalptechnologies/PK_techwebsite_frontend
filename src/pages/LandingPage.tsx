@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { ClientTileCanvas } from "@/components/site/ClientTileCanvas"
+import { ScrollGradientReveal } from "@/components/ui/scroll-gradient-reveal"
 import { WebGLShader, type RibbonFocus } from "@/components/ui/web-gl-shader"
 import { SeoHead } from "@/components/site/SeoHead"
 import { ServicesDial } from "@/components/site/ServicesDial"
@@ -496,7 +497,16 @@ export function LandingPage() {
         path="/"
       />
       <main className="landing-exec-main">
-        {/* 1. Hero: Giant 4-Pillar Typographic Statement (img 1) */}
+        <ScrollGradientReveal
+          afterColor="#000000"
+          scrollLength={1}
+          waveHeight={0.6}
+          waveWidth={0.45}
+          wavePosition={0.5}
+          softness={0.37}
+          grain={4}
+          smoothness={1}
+          before={
         <section ref={heroSectionRef} className="hero-exec" aria-labelledby="hero-exec-title">
           <WebGLShader focus={ribbonFocus} tighten={tighten} />
           <div className="hero-exec-top">
@@ -582,8 +592,8 @@ export function LandingPage() {
             </div>
           </div>
         </section>
-
-        {/* 2. Client Logos Grid (img 1 + img 2: separated tiles, dynamic header, flowing warp canvas) */}
+          }
+          after={
         <section className="clients-section" aria-labelledby="trusted-by-title">
           <div className="clients-inner">
             <p id="trusted-by-title" className="clients-eyebrow" data-focus-pull="">
@@ -635,6 +645,8 @@ export function LandingPage() {
             </ul>
           </div>
         </section>
+          }
+        />
 
         {/* 3. Pinned Featured Projects: 3 Edge-to-Edge Square Cards (img 3) */}
         <section

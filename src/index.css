@@ -741,10 +741,9 @@ html:has(.site) body {
   height: 54px;
   padding: 7px 7px 7px 20px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(23px) saturate(115%) brightness(1.04);
-  -webkit-backdrop-filter: blur(23px) saturate(115%) brightness(1.04);
-  backdrop-filter: url(#liquid-glass-refract) blur(13px) saturate(115%) brightness(1.04);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.22),
     inset 0 1px 0.5px rgba(255, 255, 255, 0.5),
@@ -760,11 +759,15 @@ html:has(.site) body {
   border-radius: inherit;
   pointer-events: none;
   z-index: 0;
-  background: linear-gradient(180deg,
+  background:
+    linear-gradient(180deg,
       rgba(255, 255, 255, 0.18) 0%,
       rgba(255, 255, 255, 0.03) 45%,
       rgba(255, 255, 255, 0) 55%,
-      rgba(255, 255, 255, 0.06) 100%);
+      rgba(255, 255, 255, 0.06) 100%),
+    rgba(255, 255, 255, 0.06);
+  backdrop-filter: url(#liquid-glass-refract) blur(13px) saturate(115%) brightness(1.04);
+  -webkit-backdrop-filter: blur(23px) saturate(115%) brightness(1.04);
 }
 
 .nav-bar.is-scrolled::after {
@@ -783,7 +786,7 @@ html:has(.site) body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-bar.is-scrolled {
+  .nav-bar.is-scrolled::before {
     backdrop-filter: blur(23px) saturate(115%) brightness(1.04);
     -webkit-backdrop-filter: blur(23px) saturate(115%) brightness(1.04);
   }
@@ -5883,6 +5886,85 @@ html:has(.site) body {
   font-size: 14px;
   line-height: 1.48;
   color: rgba(252, 252, 252, 0.78);
+}
+
+/* Hero → clients rising hill. One extra viewport of native scroll. */
+.sgr-track {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh * (1 + var(--sgr-scroll, 1)));
+}
+
+.sgr-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.sgr-stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sgr-stage>.hero-exec {
+  z-index: 1;
+  height: 100%;
+  min-height: 100%;
+  max-height: 100%;
+}
+
+.sgr-after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--sgr-after, #000000);
+  overflow: hidden;
+  clip-path: inset(100% 0 0 0);
+}
+
+.sgr-after-shift {
+  will-change: transform;
+}
+
+.sgr-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  clip-path: inset(100% 0 0 0);
+  background:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.2) 0%,
+      rgba(255, 255, 255, 0.05) 42%,
+      rgba(255, 255, 255, 0) 58%,
+      rgba(255, 255, 255, 0.07) 100%),
+    rgba(255, 255, 255, 0.06);
+  backdrop-filter: url(#sgr-wave-distort) blur(13px) saturate(115%) brightness(1.04);
+  -webkit-backdrop-filter: url(#sgr-wave-distort) blur(13px) saturate(115%) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.sgr-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(var(--sgr-grain, 4) * 0.04);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sgr-glass {
+    backdrop-filter: blur(13px) saturate(115%) brightness(1.04);
+    -webkit-backdrop-filter: blur(13px) saturate(115%) brightness(1.04);
+  }
 }
 
 /* 2. Client Logos Grid (img 1 + img 2: separated tiles, dynamic header, canvas contour lines) */
