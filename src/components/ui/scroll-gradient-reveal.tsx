@@ -74,20 +74,13 @@ function waveClips(
 
   const clients = ["0% 100%", "100% 100%"]
   for (let i = xs.length - 1; i >= 0; i--) {
-    clients.push(`${pct(xs[i])} ${pct(1 - outers[i])}`)
-  }
-
-  const glass: string[] = []
-  for (let i = 0; i < xs.length; i++) {
-    glass.push(`${pct(xs[i])} ${pct(1 - outers[i])}`)
-  }
-  for (let i = xs.length - 1; i >= 0; i--) {
-    glass.push(`${pct(xs[i])} ${pct(1 - (outers[i] - softness))}`)
+    clients.push(`${pct(xs[i])} ${pct(1 - (outers[i] - 0.12))}`)
   }
 
   return {
     clients: `polygon(${clients.join(",")})`,
-    glass: `polygon(${glass.join(",")})`,
+    xs,
+    outers,
   }
 }
 
@@ -113,6 +106,7 @@ export function ScrollGradientReveal({
   const afterRef = useRef<HTMLDivElement>(null)
   const shiftRef = useRef<HTMLDivElement>(null)
   const glassRef = useRef<HTMLDivElement>(null)
+  const maskPathRef = useRef<SVGPathElement>(null)
   const [reduce, setReduce] = useState(false)
 
   useEffect(() => {
@@ -130,10 +124,14 @@ export function ScrollGradientReveal({
     const afterEl = afterRef.current
     const shiftEl = shiftRef.current
     const glassEl = glassRef.current
-    if (!track || !stage || !afterEl || !shiftEl || !glassEl) return
+    const maskPath = maskPathRef.current
+    if (!track || !stage || !afterEl || !shiftEl || !glassEl || !maskPath) return
 
     let shown = -1
     let raf = 0
+    let lastTarget = -1
+    let phase: "hero" | "clients" | null = null
+    let lock = false
 
     const layoutAndDraw = (snap: boolean) => {
       const view = stage.clientHeight || window.innerHeight
@@ -142,6 +140,30 @@ export function ScrollGradientReveal({
       const rect = track.getBoundingClientRect()
       const travel = Math.max(1, view * scrollLength)
       const target = clamp01(-rect.top / travel)
+      const stageWidth = stage.clientWidth || window.innerWidth
+      const aspect = stageWidth / Math.max(view, 1)
+      const first = lastTarget < 0
+      const goingDown = !first && target > lastTarget + 0.002
+      const goingUp = !first && target < lastTarget - 0.002
+      lastTarget = target
+      const crest = edgeAt(wavePosition, target, aspect, waveHeight, waveWidth, wavePosition, softness)
+      if (phase === null) {
+        phase = crest > 0.4999 ? "clients" : "hero"
+      } else if (phase === "hero" && goingDown && crest >= 0.5 && !lock) {
+        lock = true
+        phase = "clients"
+        window.scrollTo({ top: window.scrollY + rect.top + travel, behavior: "auto" })
+        requestAnimationFrame(() => {
+          lock = false
+        })
+      } else if (phase === "clients" && goingUp && crest <= 0.5 && !lock) {
+        lock = true
+        phase = "hero"
+        window.scrollTo({ top: window.scrollY + rect.top, behavior: "auto" })
+        requestAnimationFrame(() => {
+          lock = false
+        })
+      }
       const follow = 1 - clamp(smoothness, 0, 0.95) * 0.9
       if (snap || shown < 0) {
         shown = target
@@ -150,10 +172,16 @@ export function ScrollGradientReveal({
         shown = Math.abs(diff) < 0.0008 ? target : shown + diff * follow
       }
 
-      const aspect = (stage.clientWidth || window.innerWidth) / Math.max(view, 1)
       const clips = waveClips(shown, aspect, waveHeight, waveWidth, wavePosition, softness)
       setClip(afterEl, clips.clients)
-      setClip(glassEl, clips.glass)
+      let d = ""
+      for (let i = 0; i < clips.xs.length; i++) {
+        const px = clips.xs[i] * stageWidth
+        const py = (1 - clips.outers[i]) * view
+        d += `${i === 0 ? "M" : "L"}${px.toFixed(1)} ${py.toFixed(1)} `
+      }
+      d += `L${stageWidth.toFixed(1)} ${(view * 2).toFixed(1)} L0 ${(view * 2).toFixed(1)} Z`
+      maskPath.setAttribute("d", d)
 
       const past = Math.max(0, -rect.top - travel)
       shiftEl.style.transform = `translate3d(0, ${-Math.min(overflow, past)}px, 0)`
@@ -213,9 +241,18 @@ export function ScrollGradientReveal({
             {after}
           </div>
         </div>
+        <svg className="sgr-feather-svg" aria-hidden="true">
+          <filter id="sgr-feather" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="36" />
+          </filter>
+          <mask id="sgr-crest-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+            <path ref={maskPathRef} fill="white" filter="url(#sgr-feather)" d="" />
+          </mask>
+        </svg>
         <div ref={glassRef} className="sgr-glass" aria-hidden="true">
           <div className="sgr-grain" />
         </div>
+        <div className="sgr-rim" aria-hidden="true" />
       </div>
     </div>
   )

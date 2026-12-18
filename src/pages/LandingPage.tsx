@@ -505,7 +505,7 @@ export function LandingPage() {
           wavePosition={0.5}
           softness={0.37}
           grain={4}
-          smoothness={1}
+          smoothness={0}
           before={
         <section ref={heroSectionRef} className="hero-exec" aria-labelledby="hero-exec-title">
           <WebGLShader focus={ribbonFocus} tighten={tighten} />
