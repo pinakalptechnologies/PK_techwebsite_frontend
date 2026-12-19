@@ -167,7 +167,7 @@ export function RequestPage() {
             <dl className="request-company-facts">
               <div>
                 <dt className="mono-tag">DIRECT DESK</dt>
-                <dd>pinakalp.com · Intake routed via live engineering desk</dd>
+                <dd>pinakalptechnologies.com · Intake routed via live engineering desk</dd>
               </div>
               <div>
                 <dt className="mono-tag">CUSTOM SCOPING</dt>

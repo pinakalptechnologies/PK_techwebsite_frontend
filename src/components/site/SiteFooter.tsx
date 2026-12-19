@@ -70,8 +70,8 @@ export function SiteFooter() {
 
         <div className="footer-col footer-col-cta" data-focus-pull="">
           <span className="footer-col-label-lg">INTERESTED IN WORKING TOGETHER?</span>
-          <a className="footer-email-link" href="mailto:contact@pinakalp.com">
-            contact@pinakalp.com
+          <a className="footer-email-link" href="mailto:contact@pinakalptechnologies.com">
+            contact@pinakalptechnologies.com
           </a>
           <Link className="footer-begin-link" to="/request">
             <span>LET&apos;S BEGIN</span>

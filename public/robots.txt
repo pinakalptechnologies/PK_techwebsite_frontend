@@ -3,4 +3,4 @@ Allow: /
 Disallow: /inbox
 Disallow: /api/
 
-Sitemap: https://pinakalp.com/sitemap.xml
+Sitemap: https://pinakalptechnologies.com/sitemap.xml

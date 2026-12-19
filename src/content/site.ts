@@ -1,4 +1,4 @@
-export const SITE_URL = "https://pinakalp.com"
+export const SITE_URL = "https://pinakalptechnologies.com"
 
 export const PASS_THROUGH_NOTICE =
   "100% direct pass-through billing: cloud servers, GPU compute, third-party LLM/API tokens, residential proxies, domains, SSL, hardware, and external compliance audits stay registered on the client's own accounts with zero Pinakalp markup."
