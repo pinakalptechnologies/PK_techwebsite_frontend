@@ -111,6 +111,14 @@ const WARP_PROJECT_CARDS: WarpCard[] = [
   },
 ]
 
+type RollEntry = { key: string; label: string; isClient: boolean }
+
+const DEFAULT_CLIENT_ROLL: RollEntry = {
+  key: "default",
+  label: "150+ clients",
+  isClient: false,
+}
+
 export function LandingPage() {
   const navigate = useNavigate()
   const [hoveredPillar, setHoveredPillar] = useState<HeroPillarId | null>(null)
@@ -118,6 +126,12 @@ export function LandingPage() {
   const [tighten, setTighten] = useState(false)
   const flightLock = useRef(false)
   const [hoveredClientId, setHoveredClientId] = useState<string | null>(null)
+  const [rollState, setRollState] = useState<{
+    current: RollEntry
+    outgoing: RollEntry | null
+    seq: number
+  }>({ current: DEFAULT_CLIENT_ROLL, outgoing: null, seq: 0 })
+  const rollTimerRef = useRef<number | null>(null)
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
   const [reduceMotion, setReduceMotion] = useState(false)
@@ -333,6 +347,37 @@ export function LandingPage() {
     setFeaturedIndex((prev) => (prev + delta + FEATURED_PROJECTS.length) % FEATURED_PROJECTS.length)
   }
 
+  useEffect(() => {
+    const next: RollEntry = activeClient
+      ? { key: activeClient.id, label: activeClient.name, isClient: true }
+      : DEFAULT_CLIENT_ROLL
+
+    setRollState((prev) => {
+      if (prev.current.key === next.key) return prev
+      return { current: next, outgoing: prev.current, seq: prev.seq + 1 }
+    })
+
+    if (rollTimerRef.current !== null) {
+      window.clearTimeout(rollTimerRef.current)
+      rollTimerRef.current = null
+    }
+    if (reduceMotion) {
+      setRollState((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev))
+      return
+    }
+    rollTimerRef.current = window.setTimeout(() => {
+      rollTimerRef.current = null
+      setRollState((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev))
+    }, 540)
+
+    return () => {
+      if (rollTimerRef.current !== null) {
+        window.clearTimeout(rollTimerRef.current)
+        rollTimerRef.current = null
+      }
+    }
+  }, [activeClient?.id, activeClient?.name, reduceMotion])
+
   return (
     <>
       <SeoHead
@@ -441,16 +486,30 @@ export function LandingPage() {
         <section className="clients-section" aria-labelledby="trusted-by-title">
           <div className="clients-inner">
             <p id="trusted-by-title" className="clients-eyebrow" data-sgr-stagger="0">
-              {activeClient ? (
-                <span className="clients-eyebrow-active is-visible">
-                  <span>Trusted by {activeClient.name}</span>
-                  <ArrowUpRight size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span className="clients-eyebrow-muted">Trusted by</span>
+              <span className="clients-roll-window" aria-live="polite">
+                {rollState.outgoing ? (
+                  <span
+                    key={`out-${rollState.seq}`}
+                    className="clients-roll-item is-rolling-out"
+                    aria-hidden="true"
+                  >
+                    <em>{rollState.outgoing.label}</em>
+                    {rollState.outgoing.isClient ? (
+                      <ArrowUpRight size={28} strokeWidth={1.9} aria-hidden="true" />
+                    ) : null}
+                  </span>
+                ) : null}
+                <span
+                  key={`in-${rollState.seq}`}
+                  className={`clients-roll-item${rollState.outgoing ? " is-rolling-in" : ""}`}
+                >
+                  <em>{rollState.current.label}</em>
+                  {rollState.current.isClient ? (
+                    <ArrowUpRight size={28} strokeWidth={1.9} aria-hidden="true" />
+                  ) : null}
                 </span>
-              ) : (
-                <span className="clients-eyebrow-muted">
-                  Trusted by <em className="clients-eyebrow-count">150+ clients</em>
-                </span>
-              )}
+              </span>
             </p>
             <ul
               className="clients-grid"

@@ -93,6 +93,11 @@ function waveClips(
   }
 }
 
+function smootherstep(t: number) {
+  const x = clamp01(t)
+  return x * x * x * (x * (x * 6 - 15) + 10)
+}
+
 function setClip(el: HTMLElement, value: string) {
   el.style.clipPath = value
   el.style.setProperty("-webkit-clip-path", value)
@@ -139,16 +144,37 @@ export function ScrollGradientReveal({
     if (!track || !stage || !afterEl || !shiftEl || !glassEl || !maskPath || !fogPath) return
 
     let shown = 0
+    let staggerShown = 0
     let raf = 0
     let animId = 0
+    let staggerId = 0
     let animating = false
     let animStart = 0
     let animFrom = 0
     let animTo: 0 | 1 = 1
-    let animDuration = 900
+    let animDuration = 1450
     let animTrackTop = 0
+    let staggerStart = 0
+    let staggerFrom = 0
+    let staggerTo: 0 | 1 = 1
+    let staggerDuration = 1850
     let cooldownUntil = 0
     let phase: "hero" | "clients" = "hero"
+
+    // Find the progress value whose crest sits 25% up from the bottom edge of the viewport.
+    const solveCrestProgress = (targetCrest: number, aspect: number) => {
+      let lo = 0
+      let hi = 1
+      for (let i = 0; i < 18; i++) {
+        const mid = (lo + hi) * 0.5
+        if (edgeAt(wavePosition, mid, aspect, waveHeight, waveWidth, wavePosition, softness) < targetCrest) {
+          lo = mid
+        } else {
+          hi = mid
+        }
+      }
+      return (lo + hi) * 0.5
+    }
 
     const staggerItems = Array.from(
       afterEl.querySelectorAll<HTMLElement>("[data-sgr-stagger]"),
@@ -171,18 +197,18 @@ export function ScrollGradientReveal({
         return
       }
       for (const { el, step } of staggerItems) {
-        const start = 0.22 + step * 0.1
-        const span = 0.38
+        const start = 0.04 + step * 0.14
+        const span = 0.44
         const local = clamp01((progress - start) / span)
-        const eased = 1 - (1 - local) * (1 - local)
+        const eased = smootherstep(local)
         if (eased >= 0.999) {
           el.style.removeProperty("opacity")
           el.style.removeProperty("filter")
           el.style.removeProperty("transform")
         } else {
           el.style.opacity = eased.toFixed(3)
-          el.style.filter = `blur(${((1 - eased) * 14).toFixed(2)}px)`
-          el.style.transform = `translate3d(0, ${((1 - eased) * 18).toFixed(1)}px, 0)`
+          el.style.filter = `blur(${((1 - eased) * 20).toFixed(2)}px)`
+          el.style.transform = `translate3d(0, ${((1 - eased) * 26).toFixed(1)}px, 0)`
         }
       }
     }
@@ -249,10 +275,33 @@ export function ScrollGradientReveal({
       fog += `L${(-bleed).toFixed(1)} ${firstInner.toFixed(1)} Z`
       fogPath.setAttribute("d", fog)
 
-      applyStagger(progress)
-
       const past = Math.max(0, -rectTop - travel)
       shiftEl.style.transform = `translate3d(0, ${-Math.min(overflow, past)}px, 0)`
+    }
+
+    const stepStagger = (now: number) => {
+      staggerId = 0
+      const t = clamp01((now - staggerStart) / staggerDuration)
+      const eased = smootherstep(t)
+      staggerShown = staggerFrom + (staggerTo - staggerFrom) * eased
+      applyStagger(staggerShown)
+      if (t < 1) {
+        staggerId = requestAnimationFrame(stepStagger)
+      } else {
+        staggerShown = staggerTo
+        applyStagger(staggerTo)
+        if (!animating) delete afterEl.dataset.sgrTransitioning
+      }
+    }
+
+    const startStagger = (to: 0 | 1) => {
+      if (staggerId) cancelAnimationFrame(staggerId)
+      staggerFrom = staggerShown
+      staggerTo = to
+      staggerStart = performance.now() + (to === 1 ? 140 : 0)
+      staggerDuration = to === 1 ? 1900 : 880
+      afterEl.dataset.sgrTransitioning = "true"
+      staggerId = requestAnimationFrame(stepStagger)
     }
 
     const layoutFromScroll = () => {
@@ -261,14 +310,18 @@ export function ScrollGradientReveal({
       shown = target
       phase = target >= 0.5 ? "clients" : "hero"
       draw(target, view, overflow, rect.top, travel, stageWidth, aspect)
+      if (!staggerId) {
+        staggerShown = target
+        applyStagger(target)
+      }
     }
 
     const stepTransition = (now: number) => {
       animId = 0
       const { view, overflow, travel, stageWidth, aspect } = getMetrics()
       const t = clamp01((now - animStart) / animDuration)
-      // Fast onset, silky settle so a single wheel notch feels like one fluid transition.
-      const eased = 1 - Math.pow(1 - t, 3)
+      // C2 smootherstep vector: zero velocity and acceleration jerk at both start and end.
+      const eased = smootherstep(t)
       const p = animFrom + (animTo - animFrom) * eased
       shown = p
       const targetY = animTrackTop + p * travel
@@ -281,22 +334,31 @@ export function ScrollGradientReveal({
         animating = false
         phase = animTo === 1 ? "clients" : "hero"
         shown = animTo
-        cooldownUntil = performance.now() + 260
-        delete afterEl.dataset.sgrTransitioning
+        // If receding back to hero, smoothly tuck the final 25% crest to 0 underneath.
+        const settleY = animTrackTop + animTo * travel
+        window.scrollTo({ top: settleY, behavior: "instant" })
+        cooldownUntil = performance.now() + 240
         draw(animTo, view, overflow, -animTo * travel, travel, stageWidth, aspect)
+        if (!staggerId) delete afterEl.dataset.sgrTransitioning
       }
     }
 
     const startTransition = (to: 0 | 1) => {
       if (animId) cancelAnimationFrame(animId)
-      const { trackTop } = getMetrics()
+      const { trackTop, aspect } = getMetrics()
+      const p25 = solveCrestProgress(0.25, aspect)
       animating = true
-      animFrom = shown
       animTo = to
+      // Start visibly at 25% from the bottom when entering Clients (or leaving Hero).
+      animFrom = to === 1 ? Math.max(shown, p25) : Math.min(shown, 1)
+      if (to === 0 && shown > p25 && shown >= 0.99) {
+        animFrom = 1
+      }
       animTrackTop = trackTop
       animStart = performance.now()
-      animDuration = to === 1 ? 920 : 760
+      animDuration = to === 1 ? 1450 : 1150
       afterEl.dataset.sgrTransitioning = "true"
+      startStagger(to)
       animId = requestAnimationFrame(stepTransition)
     }
 
@@ -353,6 +415,7 @@ export function ScrollGradientReveal({
     return () => {
       if (raf) cancelAnimationFrame(raf)
       if (animId) cancelAnimationFrame(animId)
+      if (staggerId) cancelAnimationFrame(staggerId)
       delete afterEl.dataset.sgrTransitioning
       afterEl.style.removeProperty("pointer-events")
       clearStagger()

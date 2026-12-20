@@ -6027,6 +6027,74 @@ html:has(.site) body {
   color: rgba(252, 252, 252, 0.56);
 }
 
+.clients-roll-window {
+  display: inline-grid;
+  align-items: center;
+  overflow: hidden;
+  height: 1.24em;
+  line-height: 1.18;
+  padding-right: 0.16em;
+  vertical-align: bottom;
+}
+
+.clients-roll-item {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  color: rgba(252, 252, 252, 0.56);
+  font-style: italic;
+  font-weight: 700;
+  white-space: nowrap;
+  will-change: transform, opacity, filter;
+}
+
+.clients-roll-item em {
+  font-style: italic;
+  font-weight: 700;
+}
+
+.clients-roll-item.is-rolling-out {
+  animation: clients-roll-out 0.52s cubic-bezier(0.38, 0.02, 0.12, 1) forwards;
+}
+
+.clients-roll-item.is-rolling-in {
+  animation: clients-roll-in 0.52s cubic-bezier(0.38, 0.02, 0.12, 1) forwards;
+}
+
+@keyframes clients-roll-out {
+  from {
+    transform: translate3d(0, 0%, 0);
+    opacity: 1;
+    filter: blur(0px);
+  }
+  to {
+    transform: translate3d(0, -108%, 0);
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@keyframes clients-roll-in {
+  from {
+    transform: translate3d(0, 108%, 0);
+    opacity: 0.15;
+    filter: blur(3px);
+  }
+  to {
+    transform: translate3d(0, 0%, 0);
+    opacity: 1;
+    filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clients-roll-item.is-rolling-out,
+  .clients-roll-item.is-rolling-in {
+    animation: none;
+  }
+}
+
 .clients-eyebrow-active {
   display: inline-flex;
   align-items: center;
