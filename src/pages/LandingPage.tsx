@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react"
-import { ArrowDownRight, ArrowUpRight } from "lucide-react"
-import { Link } from "react-router-dom"
+import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react"
+import { Link, useNavigate } from "react-router-dom"
 
 import { ClientTileCanvas } from "@/components/site/ClientTileCanvas"
 import { ScrollGradientReveal } from "@/components/ui/scroll-gradient-reveal"
+import { WarpCarousel, type WarpCard } from "@/components/ui/warp-carousel"
 import { WebGLShader, type RibbonFocus } from "@/components/ui/web-gl-shader"
 import { SeoHead } from "@/components/site/SeoHead"
 import { ServicesDial } from "@/components/site/ServicesDial"
@@ -13,7 +14,6 @@ import {
   FEATURED_PROJECTS,
   FOUNDER_FAQS,
   type ClientLogoSlot,
-  type FeaturedProjectCard,
 } from "@/content/site"
 
 type HeroPillarId = PillarPageId
@@ -72,115 +72,58 @@ function LogoMark({ shape }: { shape: ClientLogoSlot["shape"] }) {
   }
 }
 
-function ProjectVisual({ visual }: { visual: FeaturedProjectCard["visual"] }) {
-  if (visual === "steel-ops") {
-    return (
-      <svg viewBox="0 0 640 420" className="featured-visual-svg" aria-hidden="true">
-        <defs>
-          <radialGradient id="fg-steel" cx="38%" cy="62%" r="55%">
-            <stop offset="0%" stopColor="rgba(226, 232, 240, 0.24)" />
-            <stop offset="55%" stopColor="rgba(59, 130, 246, 0.1)" />
-            <stop offset="100%" stopColor="transparent" />
-          </radialGradient>
-        </defs>
-        <rect width="640" height="420" fill="url(#fg-steel)" />
-        <g stroke="rgba(255,255,255,0.08)" strokeWidth="1">
-          <line x1="80" y1="310" x2="560" y2="110" />
-          <line x1="80" y1="310" x2="540" y2="310" />
-          <line x1="250" y1="140" x2="360" y2="310" />
-        </g>
-        <polygon points="150,310 250,145 360,310" fill="rgba(252,252,252,0.92)" />
-        <polygon points="250,145 535,105 360,310" fill="rgba(252,252,252,0.12)" />
-        <g fill="#fcfcfc" opacity="0.48">
-          <circle cx="385" cy="215" r="2" />
-          <circle cx="408" cy="195" r="2" />
-          <circle cx="430" cy="178" r="1.5" />
-          <circle cx="456" cy="158" r="1.5" />
-          <circle cx="484" cy="138" r="1.5" />
-          <circle cx="512" cy="120" r="1.5" />
-        </g>
-      </svg>
-    )
-  }
-
-  if (visual === "ai-assistant") {
-    return (
-      <svg viewBox="0 0 640 420" className="featured-visual-svg" aria-hidden="true">
-        <defs>
-          <radialGradient id="fg-ai" cx="50%" cy="50%" r="52%">
-            <stop offset="0%" stopColor="rgba(129, 140, 248, 0.34)" />
-            <stop offset="60%" stopColor="rgba(99, 102, 241, 0.08)" />
-            <stop offset="100%" stopColor="transparent" />
-          </radialGradient>
-        </defs>
-        <rect width="640" height="420" fill="url(#fg-ai)" />
-        <circle cx="320" cy="210" r="126" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
-        <circle cx="320" cy="210" r="84" fill="none" stroke="rgba(129,140,248,0.42)" strokeWidth="1.2" />
-        <circle cx="320" cy="210" r="42" fill="rgba(252,252,252,0.08)" stroke="rgba(252,252,252,0.45)" strokeWidth="1.2" />
-        <circle cx="320" cy="210" r="10" fill="#fcfcfc" />
-        <g stroke="rgba(129,140,248,0.45)" strokeWidth="1">
-          <line x1="160" y1="210" x2="278" y2="210" />
-          <line x1="362" y1="210" x2="480" y2="210" />
-          <line x1="320" y1="68" x2="320" y2="168" />
-          <line x1="320" y1="252" x2="320" y2="352" />
-        </g>
-      </svg>
-    )
-  }
-
-  return (
-    <svg viewBox="0 0 640 420" className="featured-visual-svg" aria-hidden="true">
-      <defs>
-        <radialGradient id="fg-data" cx="52%" cy="50%" r="55%">
-          <stop offset="0%" stopColor="rgba(34, 211, 238, 0.28)" />
-          <stop offset="55%" stopColor="rgba(16, 185, 129, 0.09)" />
-          <stop offset="100%" stopColor="transparent" />
-        </radialGradient>
-      </defs>
-      <rect width="640" height="420" fill="url(#fg-data)" />
-      {[0, 1, 2, 3, 4].map((row) => (
-        <line
-          key={row}
-          x1="96"
-          y1={115 + row * 48}
-          x2="544"
-          y2={115 + row * 48}
-          stroke="rgba(255,255,255,0.1)"
-          strokeWidth="1"
-        />
-      ))}
-      <path
-        d="M 104 285 L 210 232 L 308 256 L 418 158 L 536 124"
-        fill="none"
-        stroke="rgba(34, 211, 238, 0.9)"
-        strokeWidth="2.2"
-      />
-      {[
-        [104, 285],
-        [210, 232],
-        [308, 256],
-        [418, 158],
-        [536, 124],
-      ].map(([cx, cy], idx) => (
-        <circle key={idx} cx={cx} cy={cy} r="5" fill="#fcfcfc" />
-      ))}
-    </svg>
-  )
-}
+const WARP_PROJECT_CARDS: WarpCard[] = [
+  {
+    title: "Multi-Plant\nERP",
+    value: "01",
+    unit: "/03",
+    footer: FEATURED_PROJECTS[0]?.tags[0] ?? "Custom Operations System",
+    detail: "slider",
+    sliderPosition: 0.62,
+    labels: ["Raw Material", "Dispatch"],
+    numeral: ["#3ad2ff", "#8cf6ff"],
+    accent: "#7fe8ff",
+    glow: "#12b0e8",
+    mesh: ["#022852", "#031e3f", "#031934", "#021831", "#021b36", "#022246", "#022345", "#020e1e", "#01040f", "#000416", "#020b31", "#021c57", "#01172f", "#01010c", "#03001d", "#0a0f4c", "#112383", "#0b36af", "#021142", "#050b47", "#0c2e8f", "#165bd4", "#1675fd", "#167bff", "#03288e", "#0438af", "#0d66e7", "#107eec", "#30afff", "#71dcff", "#0356e8", "#0259ec", "#0945b0", "#001a49", "#3f7c9d", "#d4ffff", "#0365ff", "#0256ea", "#052a87", "#00001f", "#1f4c7b", "#9ee7ff"],
+  },
+  {
+    title: "Elfoxis\nWebsite",
+    value: "02",
+    unit: "/03",
+    footer: FEATURED_PROJECTS[1]?.tags[0] ?? "Website",
+    detail: "cross",
+    labels: ["Elfoxis", "in", "out"],
+    numeral: ["#e2a6ff", "#fff6ff"],
+    accent: "#d9a8ff",
+    glow: "#62bce8",
+    mesh: ["#4c2d5f", "#3b2245", "#3e285b", "#33204f", "#381844", "#572571", "#644096", "#4f3688", "#8358f6", "#8d54f3", "#5e20ac", "#6e24b7", "#482e6d", "#261b48", "#825bf6", "#d48cff", "#d07bff", "#b359ff", "#2d1837", "#140a1b", "#2c1d66", "#3a2383", "#693bca", "#8b42ef", "#411c5b", "#300753", "#3b006e", "#500f79", "#7e31c1", "#9541f3", "#44245a", "#3f0c69", "#6f15b9", "#d17cff", "#e2a3ff", "#a668ff", "#4b2f60", "#4d2172", "#6819aa", "#9b48dc", "#965dc9", "#7745c4"],
+  },
+  {
+    title: "Vedrise\nCRM",
+    value: "03",
+    unit: "/03",
+    footer: FEATURED_PROJECTS[2]?.tags[0] ?? "CRM",
+    detail: "wave",
+    numeral: ["#fffdf8", "#e8603f"],
+    accent: "#ff6a3d",
+    glow: "#ff6a3d",
+    mesh: ["#48001c", "#400119", "#41011d", "#4b021e", "#47021a", "#480019", "#7e0036", "#8c0033", "#4b0120", "#10000c", "#1f010b", "#390116", "#e84396", "#ff568c", "#dc433c", "#0e0705", "#090004", "#2f0213", "#ff9fd9", "#ff6f90", "#a53625", "#190d05", "#050002", "#2f0110", "#ff67b5", "#b11348", "#000000", "#11000c", "#3e021b", "#8a0c31", "#e31771", "#5d0027", "#3a0021", "#620030", "#640627", "#dc184a", "#c10b5f", "#920245", "#ab054f", "#910041", "#650226", "#c01240"],
+  },
+]
 
 export function LandingPage() {
+  const navigate = useNavigate()
   const [hoveredPillar, setHoveredPillar] = useState<HeroPillarId | null>(null)
   const [flyingId, setFlyingId] = useState<HeroPillarId | null>(null)
   const [tighten, setTighten] = useState(false)
   const flightLock = useRef(false)
   const [hoveredClientId, setHoveredClientId] = useState<string | null>(null)
+  const [featuredIndex, setFeaturedIndex] = useState(0)
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
   const [reduceMotion, setReduceMotion] = useState(false)
 
   const heroSectionRef = useRef<HTMLElement>(null)
   const heroTitleRef = useRef<HTMLHeadingElement>(null)
-  const projectsStageRef = useRef<HTMLElement>(null)
-  const projectsCardsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -384,110 +327,11 @@ export function LandingPage() {
     }
   }, [])
 
-  // Pinned 3-Project Deck Mechanics (~155vh dwell per card, top-to-bottom stacking, linear scale/blur)
-  useEffect(() => {
-    if (typeof window === "undefined") return
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced) return
-
-    let raf = 0
-    let lastNow = performance.now()
-    const curRise = [0, 0]
-    const tgtRise = [0, 0]
-
-    const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
-
-    const update = () => {
-      raf = 0
-      const now = performance.now()
-      const dt = Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000))
-      lastNow = now
-      const alpha = 1 - Math.exp(-12 * dt)
-      const viewH = window.innerHeight || 900
-      let needsMoreFrames = false
-
-      const stage = projectsStageRef.current
-      const wrap = projectsCardsRef.current
-      if (stage && wrap) {
-        const sRect = stage.getBoundingClientRect()
-        const runway = Math.max(1, sRect.height - viewH)
-        const s = clamp01(-sRect.top / runway)
-
-        // Same rise as the services pillar deck: 96px settled, then 48px slide, tracked with the same ease.
-        const dwell = 96 / 416
-        const slide = 48 / 416
-        const raws = [1, 2].map((n) => clamp01((s - (n * dwell + (n - 1) * slide)) / slide))
-
-        for (let i = 0; i < 2; i++) {
-          tgtRise[i] = raws[i]
-          const diff = tgtRise[i] - curRise[i]
-          if (Math.abs(diff) < 0.002) {
-            curRise[i] = tgtRise[i]
-          } else {
-            curRise[i] += diff * alpha
-            needsMoreFrames = true
-          }
-        }
-
-        const [rise2, rise3] = curRise
-        const cards = Array.from(wrap.querySelectorAll<HTMLElement>(".featured-card"))
-        const specs = [
-          {
-            rise: 1,
-            y: 0,
-            scale: 1,
-            blur: rise2 * 4.5 + rise3 * 2.0,
-            op: 1 - rise2 * 0.38 - rise3 * 0.34,
-          },
-          {
-            rise: rise2,
-            y: (1 - rise2) * 108,
-            scale: 1,
-            blur: rise3 * 4.5,
-            op: 1 - rise3 * 0.38,
-          },
-          {
-            rise: rise3,
-            y: (1 - rise3) * 108,
-            scale: 1,
-            blur: 0,
-            op: 1,
-          },
-        ]
-
-        cards.forEach((card, idx) => {
-          const sp = specs[idx]
-          if (!sp) return
-          const hidden = idx > 0 && sp.rise <= 0.002
-          card.style.setProperty("--proj-y", `${sp.y.toFixed(2)}%`)
-          card.style.setProperty("--proj-scale", sp.scale.toFixed(4))
-          card.style.setProperty("--proj-blur", `${sp.blur.toFixed(2)}px`)
-          card.style.setProperty("--proj-opacity", Math.max(0.22, sp.op).toFixed(3))
-          card.style.setProperty("--proj-vis", hidden ? "hidden" : "visible")
-          card.style.pointerEvents = hidden ? "none" : "auto"
-        })
-      }
-
-      if (needsMoreFrames) {
-        raf = requestAnimationFrame(update)
-      }
-    }
-
-    const kick = () => {
-      if (!raf) raf = requestAnimationFrame(update)
-    }
-
-    update()
-    window.addEventListener("scroll", kick, { passive: true })
-    window.addEventListener("resize", kick, { passive: true })
-    return () => {
-      if (raf) cancelAnimationFrame(raf)
-      window.removeEventListener("scroll", kick)
-      window.removeEventListener("resize", kick)
-    }
-  }, [])
-
   const activeClient = CLIENT_LOGOS.find((c) => c.id === hoveredClientId) ?? null
+  const activeProject = FEATURED_PROJECTS[featuredIndex] ?? FEATURED_PROJECTS[0]
+  const stepFeatured = (delta: number) => {
+    setFeaturedIndex((prev) => (prev + delta + FEATURED_PROJECTS.length) % FEATURED_PROJECTS.length)
+  }
 
   return (
     <>
@@ -651,57 +495,65 @@ export function LandingPage() {
           }
         />
 
-        {/* 3. Pinned Featured Projects: 3 Edge-to-Edge Square Cards (img 3) */}
-        <section
-          ref={projectsStageRef}
-          className="featured-deck-stage"
-          aria-labelledby="featured-projects-title"
-        >
-          <div className="featured-deck-sticky">
-            <header className="featured-head" data-focus-pull="">
-              <h2 id="featured-projects-title">Featured Projects</h2>
-            </header>
+        {/* 3. Featured Projects — Interactive Warp Carousel (no autoplay spin) */}
+        <section className="featured-warp-section" aria-labelledby="featured-projects-title">
+          <div className="featured-warp-head" data-focus-pull="">
+            <h2 id="featured-projects-title">Featured Projects</h2>
+            <div className="featured-warp-controls" aria-label="Project controls">
+              <span className="featured-warp-counter mono-tag">
+                {activeProject.number} / 0{FEATURED_PROJECTS.length}
+              </span>
+              <button
+                type="button"
+                className="featured-warp-btn"
+                aria-label="Previous project"
+                onClick={() => stepFeatured(-1)}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="featured-warp-btn"
+                aria-label="Next project"
+                onClick={() => stepFeatured(1)}
+              >
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
 
-            <div className="featured-viewport">
-              <div className="featured-cards" ref={projectsCardsRef}>
-                {FEATURED_PROJECTS.map((project, index) => (
-                  <Link
-                    key={project.id}
-                    to={project.to}
-                    className="featured-card"
-                    style={{ zIndex: index + 1 }}
-                  >
-                    <div className="featured-card-visual">
-                      {project.videoSrc && !reduceMotion ? (
-                        <video
-                          className="featured-card-video"
-                          src={project.videoSrc}
-                          muted
-                          loop
-                          playsInline
-                          autoPlay
-                        />
-                      ) : (
-                        <ProjectVisual visual={project.visual} />
-                      )}
-                    </div>
+          <div className="featured-warp-stage">
+            <WarpCarousel
+              cards={WARP_PROJECT_CARDS}
+              index={featuredIndex}
+              onIndexChange={setFeaturedIndex}
+              onCardClick={(idx) => {
+                const target = FEATURED_PROJECTS[idx]
+                if (target) navigate(target.to)
+              }}
+              autoplay={false}
+              step={1}
+              background="#000000"
+              warp={1}
+              ariaLabel="Featured projects"
+            />
+          </div>
 
-                    <div className="featured-card-mid">
-                      <p className="featured-card-summary">{project.summary}</p>
-                      <ul className="featured-card-tags">
-                        {project.tags.map((tag) => (
-                          <li key={tag}>{tag}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="featured-card-right">
-                      <span className="featured-card-num mono-tag">{project.number} / 03</span>
-                      <h3>{project.title}</h3>
-                    </div>
-                  </Link>
+          <div className="featured-warp-meta" data-focus-pull="">
+            <div className="featured-warp-copy">
+              <h3>{activeProject.title}</h3>
+              <p>{activeProject.summary}</p>
+            </div>
+            <div className="featured-warp-side">
+              <ul className="featured-card-tags">
+                {activeProject.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
                 ))}
-              </div>
+              </ul>
+              <Link className="featured-warp-link" to={activeProject.to}>
+                <span>View project</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </section>
