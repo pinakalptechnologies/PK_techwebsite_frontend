@@ -82,61 +82,6 @@ const TECH_CATEGORIES: ReadonlyArray<{
   },
 ]
 
-const LIQUID_GLASS_MAP_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 54" preserveAspectRatio="none">
-    <defs>
-      <linearGradient id="topRim" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="rgb(128,242,128)" stop-opacity="0.96"/>
-        <stop offset="100%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="botRim" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
-        <stop offset="100%" stop-color="rgb(128,14,128)" stop-opacity="0.96"/>
-      </linearGradient>
-      <linearGradient id="leftCap" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="rgb(242,128,128)" stop-opacity="0.96"/>
-        <stop offset="100%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="rightCap" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
-        <stop offset="100%" stop-color="rgb(14,128,128)" stop-opacity="0.96"/>
-      </linearGradient>
-    </defs>
-    <rect width="1000" height="54" fill="rgb(128,128,128)"/>
-    <rect x="0" y="0" width="1000" height="13" fill="url(#topRim)"/>
-    <rect x="0" y="41" width="1000" height="13" fill="url(#botRim)"/>
-    <rect x="0" y="0" width="44" height="54" fill="url(#leftCap)"/>
-    <rect x="956" y="0" width="44" height="54" fill="url(#rightCap)"/>
-  </svg>`
-)}`
-
-const LIQUID_RIM_MASK_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 54" preserveAspectRatio="none">
-    <defs>
-      <linearGradient id="mTop" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="mBot" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.88"/>
-      </linearGradient>
-      <linearGradient id="mLeft" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="mRight" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.9"/>
-      </linearGradient>
-    </defs>
-    <rect x="0" y="0" width="1000" height="10" fill="url(#mTop)"/>
-    <rect x="0" y="44" width="1000" height="10" fill="url(#mBot)"/>
-    <rect x="0" y="0" width="32" height="54" fill="url(#mLeft)"/>
-    <rect x="968" y="0" width="32" height="54" fill="url(#mRight)"/>
-  </svg>`
-)}`
-
 export function NavPill() {
   const location = useLocation()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -218,63 +163,6 @@ export function NavPill() {
 
   return (
     <div ref={containerRef} className={scrolled ? "nav-bar is-scrolled" : "nav-bar"}>
-      <svg
-        className="nav-liquid-svg"
-        aria-hidden="true"
-        width="0"
-        height="0"
-        style={{ position: "absolute", width: 0, height: 0, overflow: "hidden", pointerEvents: "none" }}
-      >
-        <defs>
-          <filter
-            id="liquid-glass-refract"
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            colorInterpolationFilters="sRGB"
-          >
-            <feImage href={LIQUID_GLASS_MAP_URI} result="bevelMap" preserveAspectRatio="none" />
-            <feImage href={LIQUID_RIM_MASK_URI} result="rimMask" preserveAspectRatio="none" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="bevelMap"
-              scale="20"
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="refracted"
-            />
-            <feColorMatrix
-              in="refracted"
-              type="matrix"
-              values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-              result="redChan"
-            />
-            <feOffset in="redChan" dx="1.35" dy="0.7" result="redShift" />
-            <feColorMatrix
-              in="refracted"
-              type="matrix"
-              values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-              result="greenChan"
-            />
-            <feColorMatrix
-              in="refracted"
-              type="matrix"
-              values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-              result="blueChan"
-            />
-            <feOffset in="blueChan" dx="-1.35" dy="-0.7" result="blueShift" />
-            <feBlend in="redShift" in2="greenChan" mode="screen" result="rgEdge" />
-            <feBlend in="rgEdge" in2="blueShift" mode="screen" result="rgbEdge" />
-            <feComposite in="rgbEdge" in2="rimMask" operator="in" result="rimChromatic" />
-            <feMerge>
-              <feMergeNode in="refracted" />
-              <feMergeNode in="rimChromatic" />
-            </feMerge>
-          </filter>
-        </defs>
-      </svg>
-
       <div className="nav-shell">
         <Link className="nav-brand" to="/" onClick={closeMenus}>
           <span className="nav-brand-dot" aria-hidden="true" />
