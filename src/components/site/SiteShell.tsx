@@ -253,6 +253,36 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={classes.join(" ")}>
+      <svg
+        aria-hidden="true"
+        width="0"
+        height="0"
+        style={{ position: "fixed", width: 0, height: 0, overflow: "hidden", pointerEvents: "none" }}
+      >
+        <defs>
+          <filter id="lg-distortion" x="-10%" y="-10%" width="120%" height="120%" filterUnits="objectBoundingBox">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.014 0.002"
+              numOctaves="1"
+              seed="5"
+              result="turbulence"
+            />
+            <feGaussianBlur in="turbulence" stdDeviation="3" result="softNoise" />
+            <feComponentTransfer in="softNoise" result="verticalMap">
+              <feFuncR type="linear" slope="0" intercept="0.5" />
+              <feFuncG type="linear" slope="1" intercept="0" />
+            </feComponentTransfer>
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="verticalMap"
+              scale="115"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
       <header>
         <NavPill />
       </header>

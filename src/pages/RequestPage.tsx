@@ -1,14 +1,14 @@
 import { useMemo, useState, type FormEvent } from "react"
-import { ArrowRight, ArrowUpRight } from "lucide-react"
-import { Link, useSearchParams } from "react-router-dom"
+import { ArrowRight } from "lucide-react"
+import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import { SeoHead } from "@/components/site/SeoHead"
+import { ValleyTerrainBg } from "@/components/site/ValleyTerrainBg"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
   CONTACT_METHODS,
-  PASS_THROUGH_NOTICE,
   SERVICE_PILLS,
   SITE_URL,
   pillFor,
@@ -45,7 +45,6 @@ export function RequestPage() {
   const [phone, setPhone] = useState("")
   const [email, setEmail] = useState("")
   const [selected, setSelected] = useState<string[]>(() => (serviceQuery ? [pillFor(serviceQuery)] : []))
-  const [message, setMessage] = useState("")
   const [contact, setContact] = useState("")
   const [website, setWebsite] = useState("")
   const [error, setError] = useState("")
@@ -78,7 +77,7 @@ export function RequestPage() {
           company_name: company,
           phone: fullPhone,
           email,
-          message,
+          message: "",
           services,
           budget_range: "",
           preferred_contact: contact,
@@ -102,7 +101,6 @@ export function RequestPage() {
       setPhone("")
       setEmail("")
       setSelected(initialPill ? [initialPill] : [])
-      setMessage("")
       setContact("")
       setWebsite("")
       toast.success("Request saved")
@@ -144,59 +142,18 @@ export function RequestPage() {
         schemas={schemas}
       />
       <main className="sheet request-sheet">
-        <header className="sheet-head request-split-head">
-          <p className="mono-tag">Open-Ended Scoping · Custom Engineering</p>
-          <h1>Send a request</h1>
-          <p className="lede">
-            No rigid dropdowns or locked packages. Share what you need built and we route an architecture brief
-            directly to our team.
-          </p>
-        </header>
+        <ValleyTerrainBg />
+        <div className="request-hero-inner">
+          <header className="sheet-head request-split-head">
+            <h1>Send a request</h1>
+          </header>
 
-        <div className="request-split">
-          <aside className="request-company-panel obsidian-surface" aria-label="Pinakalp company details">
-            <div className="request-company-top">
-              <span className="mono-tag request-studio-kicker">PINAKALP // TECHNOLOGIES</span>
-              <h2>Precise execution of imagination.</h2>
-              <p>
-                Browser, cloud, AI, scraper, security, and Web3 software engineered cleanly around custom operational
-                requirements.
-              </p>
-            </div>
-
-            <dl className="request-company-facts">
-              <div>
-                <dt className="mono-tag">DIRECT DESK</dt>
-                <dd>pinakalptechnologies.com · Intake routed via live engineering desk</dd>
-              </div>
-              <div>
-                <dt className="mono-tag">CUSTOM SCOPING</dt>
-                <dd>Architecture-first proposals shaped to workflow, scale &amp; security scope</dd>
-              </div>
-              <div>
-                <dt className="mono-tag">PASS-THROUGH BILLING</dt>
-                <dd>{PASS_THROUGH_NOTICE}</dd>
-              </div>
-              <div>
-                <dt className="mono-tag">CHANNELS &amp; SURFACE</dt>
-                <dd>WhatsApp · Phone Call · Email · Browser &amp; cloud systems only</dd>
-              </div>
-            </dl>
-
-            <div className="request-company-foot">
-              <Link className="request-catalog-link" to="/services">
-                <span>Browse 13 domains &amp; 115 services</span>
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
-          </aside>
-
-          <section className="request-client-panel" aria-label="Client project brief">
+          <div className="request-split">
+          <section className="request-client-panel liquid-glass" aria-label="Client project brief">
             <div className="request-client-head">
               <h2>Project &amp; contact brief</h2>
               <p>
-                Required: Name, Phone / WhatsApp, and Project Description. Company, Email, and quick pills are
-                optional.
+                Required: Name and Phone / WhatsApp. Company, Email, and quick pills are optional.
               </p>
             </div>
 
@@ -287,19 +244,6 @@ export function RequestPage() {
                 </div>
               </fieldset>
 
-              <div className="request-field">
-                <Label htmlFor="message">Describe the work *</Label>
-                <textarea
-                  id="message"
-                  placeholder="Share goals, workflows, integrations, target launch window, or existing bottlenecks..."
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                  required
-                  rows={4}
-                  className="request-textarea"
-                />
-              </div>
-
               <fieldset className="choice-set">
                 <legend>Preferred contact (optional)</legend>
                 <div className="choice-row">
@@ -326,6 +270,7 @@ export function RequestPage() {
               </button>
             </form>
           </section>
+          </div>
         </div>
       </main>
     </>
