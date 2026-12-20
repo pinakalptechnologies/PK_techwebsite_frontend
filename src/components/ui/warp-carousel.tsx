@@ -126,9 +126,8 @@ export const WARP_CAROUSEL_CARDS: WarpCard[] = [
 /* ------------------------------------------------------------------ */
 
 const CW = 256;
-const CH = 480;
-const CR = 12;
-const TOP_BREATHING = 46;
+const CH = 320;
+const CR = 10;
 const FOCAL = 734.103;
 const G = {
   qA: 0.46401,
@@ -403,18 +402,18 @@ function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
   const accent = parseColor(card.accent || "#ffffff");
 
   // title and footer
-  const small = sizeForCap(ctx, 300, family, 8.6, "H");
+  const small = sizeForCap(ctx, 300, family, 7.9, "H");
   ctx.font = fontStr(300, small, family);
   ctx.fillStyle = rgba(white, 0.9);
   const lines = (card.title || "").split("\n");
-  lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 18, 42 + i * 16));
+  lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, 37 + i * 14));
   if (card.footer) {
     ctx.fillStyle = rgba(white, 0.88);
-    ctx.fillText(card.footer, 18, CH - 30);
+    ctx.fillText(card.footer, 17, 295);
   }
 
   // numeral
-  const big = sizeForCap(ctx, 300, family, 56);
+  const big = sizeForCap(ctx, 300, family, 50);
   const unitPx = big * 0.31;
   ctx.font = fontStr(300, big, family);
   const value = card.value || "";
@@ -431,10 +430,9 @@ function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
   grad.addColorStop(1, rgba(n1, 1));
 
   // detail under the numeral (drawn first so the numeral sits on top)
-  const cy = CH * 0.5;
   if (detail === "ring") {
     const cx0 = 126;
-    const cy0 = cy - 4;
+    const cy0 = 156;
     for (let i = 0; i < 132; i++) {
       const a = (i / 132) * Math.PI * 2 - Math.PI / 2;
       const seedLen = 0.5 + 0.5 * Math.sin(i * 12.9898) * Math.sin(i * 4.1414 + 1.3);
@@ -443,7 +441,7 @@ function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
       const fade = 0.22 + 0.5 * top * top;
       ctx.strokeStyle = rgba(accent, fade);
       ctx.lineWidth = 1.0 + 0.7 * top;
-      const r1 = 74;
+      const r1 = 68;
       ctx.beginPath();
       ctx.moveTo(cx0 + Math.cos(a) * r1, cy0 + Math.sin(a) * r1);
       ctx.lineTo(cx0 + Math.cos(a) * (r1 + len), cy0 + Math.sin(a) * (r1 + len));
@@ -456,7 +454,7 @@ function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
         : Math.max(0, Math.min(100, parseFloat(value) || 0)) / 100;
     const xa = 24;
     const xb = 232;
-    const y = cy + 44;
+    const y = 197.5;
     const kx = xa + 4 + (xb - xa - 8) * pct * 0.86;
     const lg = ctx.createLinearGradient(xa, 0, xb, 0);
     lg.addColorStop(0, rgba(accent, 0.15));
@@ -473,19 +471,19 @@ function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
     ctx.fill();
     ctx.restore();
     const lab = card.labels || [];
-    const lpx = sizeForCap(ctx, 400, family, 5.4, "H");
+    const lpx = sizeForCap(ctx, 400, family, 5.2, "H");
     ctx.font = fontStr(400, lpx, family);
-    ctx.fillStyle = rgba(white, 0.62);
-    if (lab[0]) ctx.fillText(lab[0], 18, y + 12);
+    ctx.fillStyle = rgba(white, 0.6);
+    if (lab[0]) ctx.fillText(lab[0], 14, 208);
     if (lab[1]) {
       ctx.textAlign = "right";
-      ctx.fillText(lab[1], 232, y + 12);
+      ctx.fillText(lab[1], 230, 208);
       ctx.textAlign = "left";
     }
   } else if (detail === "wave") {
     ctx.fillStyle = "rgba(20, 0, 8, 0.32)";
     ctx.beginPath();
-    ctx.arc(27, cy - 3, 18, 0, Math.PI * 2);
+    ctx.arc(27, 157, 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = rgba(white, 0.75);
     ctx.lineWidth = 0.9;
@@ -497,51 +495,51 @@ function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
       ctx.lineTo(px, py + r);
       ctx.stroke();
     };
-    plus(27, cy - 3, 3);
-    plus(199, cy - 3, 3);
+    plus(27, 157, 3);
+    plus(199, 157, 3);
     for (let i = 0; i < 56; i++) {
       const x = 43 + i * 3;
       const r1 = Math.abs(Math.sin(i * 1.7 + 0.4) * Math.cos(i * 0.53));
-      const hh = 2 + 8 * r1;
+      const hh = 1.5 + 6.5 * r1;
       const mark = i === 23;
       ctx.fillStyle = mark ? rgba(accent, 0.95) : rgba(white, 0.3);
-      ctx.fillRect(x, cy + 52 - (mark ? 10 : hh), mark ? 1.4 : 0.9, mark ? 20 : hh * 2);
+      ctx.fillRect(x, 204 - (mark ? 8 : hh), mark ? 1.4 : 0.9, mark ? 16 : hh * 2);
     }
   } else if (detail === "cross") {
     ctx.fillStyle = rgba(white, 0.28);
-    ctx.fillRect(105.5, 108, 0.8, 256);
-    ctx.fillRect(12, cy - 3.5, 186, 0.8);
+    ctx.fillRect(105.5, 66, 0.8, 182);
+    ctx.fillRect(12, 156.5, 186, 0.8);
     const lab = card.labels || [];
     const parsed = parseFloat(value) || 0;
     const ghostText = parsed > 8 ? String(parsed - 8) : value;
     ctx.font = fontStr(300, big * 0.72, family);
     ctx.fillStyle = rgba(white, 0.07);
     ctx.textAlign = "center";
-    ctx.fillText(ghostText, 106, cy - 42);
+    ctx.fillText(ghostText, 106, 122);
     ctx.textAlign = "left";
     const badge = (x: number, y: number, t: string) => {
       ctx.fillStyle = "rgba(10, 0, 30, 0.35)";
       ctx.beginPath();
-      ctx.arc(x, y, 6.8, 0, Math.PI * 2);
+      ctx.arc(x, y, 6.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = rgba(white, 0.7);
-      ctx.font = fontStr(500, 4.4, family);
+      ctx.font = fontStr(500, 4.2, family);
       ctx.textAlign = "center";
       ctx.fillText(t, x, y + 1.5);
       ctx.textAlign = "left";
     };
-    if (lab[1]) badge(28, cy - 23, lab[1]);
-    if (lab[2]) badge(181, cy + 12, lab[2]);
+    if (lab[1]) badge(28, 137, lab[1]);
+    if (lab[2]) badge(181, 170, lab[2]);
     if (lab[0]) {
-      ctx.font = fontStr(400, 5.4, family);
+      ctx.font = fontStr(400, 5.2, family);
       const tw = ctx.measureText(lab[0]).width;
       const px = 208 - tw - 10;
       ctx.fillStyle = rgba(white, 0.1);
       ctx.beginPath();
-      ctx.roundRect(px, 27, tw + 10, 12, 3);
+      ctx.roundRect(px, 25, tw + 10, 11, 3);
       ctx.fill();
       ctx.fillStyle = rgba(white, 0.55);
-      ctx.fillText(lab[0], px + 5, 35);
+      ctx.fillText(lab[0], px + 5, 32.5);
     }
   }
 
@@ -550,12 +548,11 @@ function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
   ctx.shadowBlur = 10 * k;
   ctx.font = fontStr(300, big, family);
   ctx.fillStyle = grad;
-  const baseline = cy + 28;
-  ctx.fillText(value, x0, baseline);
+  ctx.fillText(value, x0, 186);
   if (card.unit) {
     ctx.font = fontStr(300, unitPx, family);
     ctx.fillStyle = rgba(n1, 1);
-    ctx.fillText(card.unit, x0 + vw + 4, baseline - 56 + unitPx * 0.72);
+    ctx.fillText(card.unit, x0 + vw + 4, 186 - 50 + unitPx * 0.72);
   }
   ctx.restore();
 }
@@ -626,28 +623,23 @@ const float CW = ${CW.toFixed(1)};
 const float CH = ${CH.toFixed(1)};
 const float CR = ${CR.toFixed(1)};
 
-float lensH(float a, float flareStart, float halfW){
-  if (a <= flareStart) return a;
-  float span = max(halfW - flareStart, 1.0);
-  float uNorm = clamp((a - flareStart) / span, 0.0, 1.0);
-  // Original 9 measured lens knots normalized across [flareStart, halfW].
-  float k[9] = float[9](0.0, 0.0469, 0.1016, 0.1641, 0.2344, 0.3359, 0.4922, 0.7266, 1.0);
+float lensH(float a){
+  if (a <= 232.0) return a;
+  float k[9] = float[9](232.0, 238.0, 245.0, 253.0, 262.0, 275.0, 295.0, 325.0, 360.0);
   float d[9] = float[9](1.1759, 1.0671, 1.0156, 1.0965, 0.6487, 0.2700, -0.1991, -0.4782, -0.0318);
-  float s = flareStart;
+  float s = 232.0;
   for (int i = 0; i < 8; i++){
-    if (uNorm <= k[i]) break;
-    float x = min(uNorm, k[i+1]);
-    float t = (x - k[i]) / max(k[i+1] - k[i], 1e-4);
-    s += (x - k[i]) * span * mix(1.0, mix(d[i], d[i+1], t * 0.5), uWarp);
+    if (a <= k[i]) break;
+    float x = min(a, k[i+1]);
+    float t = (x - k[i]) / (k[i+1] - k[i]);
+    s += (x - k[i]) * mix(1.0, mix(d[i], d[i+1], t * 0.5), uWarp);
   }
-  if (a > halfW) s += (a - halfW) * mix(1.0, d[8], uWarp);
+  if (a > 360.0) s += (a - 360.0) * mix(1.0, d[8], uWarp);
   return s;
 }
-float lensS(float a, float flareStart, float halfW){
-  float span = max(halfW - flareStart, 1.0);
-  float z = (a - flareStart) / span;
-  float t = clamp((z - 0.23) / 0.73, 0.0, 2.0);
-  return 1.0 + uWarp * (0.42 * pow(t, 1.5) + 0.045 * smoothstep(0.68, 1.0, z));
+float lensS(float a){
+  float t = clamp((a - 262.0) / 93.0, 0.0, 2.0);
+  return 1.0 + uWarp * (0.42 * pow(t, 1.5) + 0.045 * smoothstep(320.0, 360.0, a));
 }
 
 float sdRound(vec2 p, vec2 b, float r){
@@ -702,17 +694,15 @@ vec4 scene(vec2 ps, float fx, float fy, int base){
 
 vec4 glowAt(vec2 pu, float halfH, int base){
   vec4 sum = vec4(0.0);
-  // Top glow hugs the breathing room above the bottom-anchored card; bottom glow grazes behind side cards.
-  float topY = halfH - 22.0;
-  float botY = -halfH + 14.0;
-  float dy = min(abs(topY - pu.y), abs(pu.y - botY));
-  if (dy > 44.0) return sum;
+  float gH = min(halfH, 288.0);
+  float dy = min(abs((gH - 11.0) - pu.y), abs(pu.y + (gH - 12.0)));
+  if (dy > 40.0) return sum;
   for (int i = 0; i < 4; i++){
     vec3 sh = uGlowShape[base + i];
     if (sh.z <= 0.0) continue;
     float E = exp(-pow(abs(pu.x - sh.x) / sh.y, 4.0));
     if (E < 0.002) continue;
-    float v = exp(-pow(dy / (19.5 * (0.45 + 0.55 * sqrt(E))), 3.0));
+    float v = exp(-pow(dy / (18.5 * (0.45 + 0.55 * sqrt(E))), 3.0));
     float w = sh.z * E * v;
     sum += vec4(uGlowCol[base + i] * w, w);
   }
@@ -727,35 +717,29 @@ vec3 stage(vec2 pu, float halfH, int base){
   return uBg - drop * pow(vec3(I), vec3(0.8, 1.6, 1.0));
 }
 
-vec3 render(vec2 pu, float halfW, float halfH, int base){
-  // Flare starts exactly 25% of viewport width away from the horizontal center on both sides.
-  float flareStart = halfW * 0.5;
-  float span = max(halfW - flareStart, 1.0);
-  float cardShiftY = -(halfH - CH * 0.5);
-  float au = min(abs(pu.x), halfW);
-  float z = clamp((au - flareStart) / span, 0.0, 1.0);
+vec3 render(vec2 pu, float halfH, int base){
+  float au = min(abs(pu.x), 360.0);
   float px = 1.0 / uUnit;
   vec3 bg = stage(pu, halfH, base);
-  if (au <= flareStart || uWarp <= 0.0) {
-    vec4 c = scene(vec2(pu.x, pu.y - cardShiftY), px, px, base);
+  if (au < 236.0 || uWarp <= 0.0) {
+    vec4 c = scene(pu, px, px, base);
     return c.rgb + (1.0 - c.a) * bg;
   }
-  float e = 0.064 * uWarp * smoothstep(0.34, 1.0, z);
-  float S0 = lensS(au, flareStart, halfW);
+  float e = 0.064 * uWarp * smoothstep(275.0, 360.0, au);
+  float S0 = lensS(au);
   float sg = pu.x < 0.0 ? -1.0 : 1.0;
-  float blur = 1.0 + 30.0 * pow(smoothstep(0.06, 0.85, z), 1.5) * uWarp;
-  float fyb = 1.0 + 15.0 * smoothstep(0.38, 0.94, z) * uWarp;
-  float gain = 1.0 + 0.17 * smoothstep(0.42, 0.92, z) * uWarp;
-  float offScale = span / 128.0;
+  float blur = 1.0 + 30.0 * pow(smoothstep(240.0, 340.0, au), 1.5) * uWarp;
+  float fyb = 1.0 + 15.0 * smoothstep(280.0, 352.0, au) * uWarp;
+  float gain = 1.0 + 0.17 * smoothstep(285.0, 350.0, au) * uWarp;
   vec3 acc;
   for (int ch = 0; ch < 3; ch++){
-    float off = uWarp * offScale * (ch == 0 ? -20.92 : (ch == 1 ? 0.0 : 11.91));
-    float h = lensH(au, flareStart, halfW) + off * smoothstep(0.45, 0.88, z);
-    float h0 = lensH(au - 0.5, flareStart, halfW) + off * smoothstep(0.45, 0.88, z);
-    float h1 = lensH(au + 0.5, flareStart, halfW) + off * smoothstep(0.45, 0.88, z);
+    float off = uWarp * (ch == 0 ? -20.92 : (ch == 1 ? 0.0 : 11.91));
+    float h = lensH(au) + off * smoothstep(289.8, 344.9, au);
+    float h0 = lensH(au - 0.5) + off * smoothstep(289.8, 344.9, au - 0.5);
+    float h1 = lensH(au + 0.5) + off * smoothstep(289.8, 344.9, au + 0.5);
     float fx = px * max(abs(h1 - h0), 0.02) * blur;
     float S = S0 * (ch == 0 ? 1.0 + e : (ch == 1 ? 1.0 : 1.0 - e));
-    vec4 c = scene(vec2(sg * h, (pu.y - cardShiftY) / S), fx, px / S * fyb, base);
+    vec4 c = scene(vec2(sg * h, pu.y / S), fx, px / S * fyb, base);
     c.rgb = min(c.rgb * gain, vec3(c.a));
     acc[ch] = (c.rgb + (1.0 - c.a) * bg)[ch];
   }
@@ -765,10 +749,9 @@ vec3 render(vec2 pu, float halfW, float halfH, int base){
 void main(){
   vec2 fc = gl_FragCoord.xy;
   vec2 pu = (fc - 0.5 * uRes) / uUnit;
-  float halfW = 0.5 * uRes.x / uUnit;
   float halfH = 0.5 * uRes.y / uUnit;
-  vec3 col = render(pu, halfW, halfH, 0);
-  if (uMix > 0.0) col = mix(col, render(pu, halfW, halfH, 4), uMix);
+  vec3 col = render(pu, halfH, 0);
+  if (uMix > 0.0) col = mix(col, render(pu, halfH, 4), uMix);
   outColor = vec4(col, 1.0);
 }`;
 
@@ -856,8 +839,7 @@ function drawFallback(
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
-  const halfH = h / 2 / unit;
-  const cardBottomY = h - CH * unit;
+  const gH = Math.min(h / 2 / unit, 288);
   for (const p of poses) {
     if (p.layer < 0) continue;
     const [mu, r, amp] = glowShape(p.pose);
@@ -866,7 +848,7 @@ function drawFallback(
     const rx = r * 1.35 * unit;
     const col = glows[p.layer] || [127, 208, 240];
     const rgb = `${col[0]}, ${col[1]}, ${col[2]}`;
-    for (const yy of [22 * unit, h - 14 * unit]) {
+    for (const yy of [h / 2 - (gH - 11) * unit, h / 2 + (gH - 12) * unit]) {
       ctx.save();
       ctx.translate(w / 2 + mu * unit, yy);
       ctx.scale(1, (20 * unit) / rx);
@@ -879,10 +861,9 @@ function drawFallback(
       ctx.restore();
     }
   }
-  const shiftPx = (halfH - CH * 0.5) * unit;
   const proj = (X: number, Zb: number, Y: number) => {
     const D = FOCAL + Zb;
-    return [w / 2 + ((X * FOCAL) / D) * unit, h / 2 + shiftPx - ((Y * FOCAL) / D) * unit + (cardBottomY * 0)];
+    return [w / 2 + ((X * FOCAL) / D) * unit, h / 2 - ((Y * FOCAL) / D) * unit];
   };
   const items = poses
     .filter((p) => p.layer >= 0)
@@ -1048,7 +1029,7 @@ export function WarpCarousel({
   });
   const props = React.useRef({ onIndexChange, onCardClick, controlled, autoplay, gap, stepN, seconds, reduced, realCount, restDrift });
   props.current = { onIndexChange, onCardClick, controlled, autoplay, gap, stepN, seconds, reduced, realCount, restDrift };
-  const handles = React.useRef<{ kick: () => void; draw: () => void }>({ kick: () => {}, draw: () => {} });
+  const handles = React.useRef<{ kick: () => void; draw: () => void }>({ kick: () => { }, draw: () => { } });
 
   const lastIndex = React.useRef(current);
   const request = React.useCallback((next: number) => {
@@ -1122,8 +1103,8 @@ export function WarpCarousel({
       H = Math.max(2, Math.round(r.height * dpr));
       if (canvas.width !== W) canvas.width = W;
       if (canvas.height !== H) canvas.height = H;
-      unit = Math.max(0.2, Math.min(H / (CH + TOP_BREATHING), W / 360));
-      const want = Math.min(768, Math.max(256, Math.round(CW * unit * 1.25)));
+      unit = Math.min(W / 720, H / 440);
+      const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
       if (want !== texW) paintAll(want);
     };
 
@@ -1360,7 +1341,7 @@ export function WarpCarousel({
     const L = live.current;
     if (L.mode !== "drag") return;
     const r = wrapRef.current!.getBoundingClientRect();
-    const unitCss = Math.max(0.2, Math.min(r.height / (CH + TOP_BREATHING), r.width / 360));
+    const unitCss = Math.min(r.width / 720, r.height / 440);
     const now = performance.now() / 1000;
     const P = L.dragP - (e.clientX - L.dragX) / (unitCss * 300);
     const dt = Math.max(1 / 240, now - L.lastT);
@@ -1378,12 +1359,9 @@ export function WarpCarousel({
     if (!L.moved) {
       L.mode = "rest";
       const r = wrapRef.current!.getBoundingClientRect();
-      const unitCss = Math.max(0.2, Math.min(r.height / (CH + TOP_BREATHING), r.width / 360));
-      const halfW = 0.5 * r.width / unitCss;
-      const sideThresh = Math.max(CW * 0.56, halfW * 0.44);
-      const u = (e.clientX - r.left - r.width / 2) / unitCss;
-      if (u > sideThresh) request(lastIndex.current + 1);
-      else if (u < -sideThresh) request(lastIndex.current - 1);
+      const u = (e.clientX - r.left - r.width / 2) / Math.min(r.width / 720, r.height / 440);
+      if (u > 168) request(lastIndex.current + 1);
+      else if (u < -168) request(lastIndex.current - 1);
       else if (props.current.onCardClick) props.current.onCardClick(mod(lastIndex.current, props.current.realCount));
       return;
     }

@@ -396,161 +396,161 @@ export function LandingPage() {
           grain={4}
           smoothness={0}
           before={
-        <section ref={heroSectionRef} className="hero-exec" aria-labelledby="hero-exec-title">
-          <WebGLShader focus={ribbonFocus} tighten={tighten} />
-          <div className="hero-exec-top">
-            <h1 ref={heroTitleRef} id="hero-exec-title" className="hero-exec-display">
-              <span className="hero-exec-row">
-                {HERO_PILLARS.filter((p) => p.line === 1).map((p) => {
-                  const isHov = hoveredPillar === p.id
-                  const isDim = Boolean(hoveredPillar && hoveredPillar !== p.id)
-                  const cls = [
-                    "hero-pillar-word",
-                    `pillar-glow-${p.id}`,
-                    isHov ? "is-hovered" : "",
-                    isDim ? "is-dimmed" : "",
-                    flyingId === p.id ? "is-flying" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")
-                  return (
-                    <Link
-                      key={p.id}
-                      to={p.to}
-                      className={cls}
-                      onMouseEnter={() => setHoveredPillar(p.id)}
-                      onMouseLeave={() => setHoveredPillar(null)}
-                      onFocus={() => setHoveredPillar(p.id)}
-                      onBlur={() => setHoveredPillar(null)}
-                      onClick={(event) => handlePillarClick(event, p.id, p.to)}
-                    >
-                      <span className="hero-pillar-magnet">{p.label}</span>
-                    </Link>
-                  )
-                })}
-              </span>
-              <span className="hero-exec-row">
-                {HERO_PILLARS.filter((p) => p.line === 2).map((p) => {
-                  const isHov = hoveredPillar === p.id
-                  const isDim = Boolean(hoveredPillar && hoveredPillar !== p.id)
-                  const cls = [
-                    "hero-pillar-word",
-                    `pillar-glow-${p.id}`,
-                    isHov ? "is-hovered" : "",
-                    isDim ? "is-dimmed" : "",
-                    flyingId === p.id ? "is-flying" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")
-                  return (
-                    <Link
-                      key={p.id}
-                      to={p.to}
-                      className={cls}
-                      onMouseEnter={() => setHoveredPillar(p.id)}
-                      onMouseLeave={() => setHoveredPillar(null)}
-                      onFocus={() => setHoveredPillar(p.id)}
-                      onBlur={() => setHoveredPillar(null)}
-                      onClick={(event) => handlePillarClick(event, p.id, p.to)}
-                    >
-                      <span className="hero-pillar-magnet">{p.label}</span>
-                    </Link>
-                  )
-                })}
-              </span>
-            </h1>
-          </div>
+            <section ref={heroSectionRef} className="hero-exec" aria-labelledby="hero-exec-title">
+              <WebGLShader focus={ribbonFocus} tighten={tighten} />
+              <div className="hero-exec-top">
+                <h1 ref={heroTitleRef} id="hero-exec-title" className="hero-exec-display">
+                  <span className="hero-exec-row">
+                    {HERO_PILLARS.filter((p) => p.line === 1).map((p) => {
+                      const isHov = hoveredPillar === p.id
+                      const isDim = Boolean(hoveredPillar && hoveredPillar !== p.id)
+                      const cls = [
+                        "hero-pillar-word",
+                        `pillar-glow-${p.id}`,
+                        isHov ? "is-hovered" : "",
+                        isDim ? "is-dimmed" : "",
+                        flyingId === p.id ? "is-flying" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")
+                      return (
+                        <Link
+                          key={p.id}
+                          to={p.to}
+                          className={cls}
+                          onMouseEnter={() => setHoveredPillar(p.id)}
+                          onMouseLeave={() => setHoveredPillar(null)}
+                          onFocus={() => setHoveredPillar(p.id)}
+                          onBlur={() => setHoveredPillar(null)}
+                          onClick={(event) => handlePillarClick(event, p.id, p.to)}
+                        >
+                          <span className="hero-pillar-magnet">{p.label}</span>
+                        </Link>
+                      )
+                    })}
+                  </span>
+                  <span className="hero-exec-row">
+                    {HERO_PILLARS.filter((p) => p.line === 2).map((p) => {
+                      const isHov = hoveredPillar === p.id
+                      const isDim = Boolean(hoveredPillar && hoveredPillar !== p.id)
+                      const cls = [
+                        "hero-pillar-word",
+                        `pillar-glow-${p.id}`,
+                        isHov ? "is-hovered" : "",
+                        isDim ? "is-dimmed" : "",
+                        flyingId === p.id ? "is-flying" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")
+                      return (
+                        <Link
+                          key={p.id}
+                          to={p.to}
+                          className={cls}
+                          onMouseEnter={() => setHoveredPillar(p.id)}
+                          onMouseLeave={() => setHoveredPillar(null)}
+                          onFocus={() => setHoveredPillar(p.id)}
+                          onBlur={() => setHoveredPillar(null)}
+                          onClick={(event) => handlePillarClick(event, p.id, p.to)}
+                        >
+                          <span className="hero-pillar-magnet">{p.label}</span>
+                        </Link>
+                      )
+                    })}
+                  </span>
+                </h1>
+              </div>
 
-          <div className="hero-exec-foot">
-            <div className="hero-exec-proof">
-              <span className="hero-proof-dot" aria-hidden="true" />
-              <span>Custom Systems · 13 Engineering Domains</span>
-            </div>
+              <div className="hero-exec-foot">
+                <div className="hero-exec-proof">
+                  <span className="hero-proof-dot" aria-hidden="true" />
+                  <span>Custom Systems · 13 Engineering Domains</span>
+                </div>
 
-            <div className="hero-exec-cta-block">
-              <p>
-                We build custom business software, AI systems, automation, and secure cloud platforms—tailored
-                around how your company actually operates.
-              </p>
-              <Link className="twin-pill" to="/work">
-                <span className="twin-pill-label">VIEW WORK</span>
-                <span className="twin-pill-circle" aria-hidden="true">
-                  <ArrowUpRight size={15} />
-                </span>
-              </Link>
-            </div>
-          </div>
-        </section>
+                <div className="hero-exec-cta-block">
+                  <p>
+                    We build custom business software, AI systems, automation, and secure cloud platforms—tailored
+                    around how your company actually operates.
+                  </p>
+                  <Link className="twin-pill" to="/work">
+                    <span className="twin-pill-label">VIEW WORK</span>
+                    <span className="twin-pill-circle" aria-hidden="true">
+                      <ArrowUpRight size={15} />
+                    </span>
+                  </Link>
+                </div>
+              </div>
+            </section>
           }
           after={
-        <section className="clients-section" aria-labelledby="trusted-by-title">
-          <div className="clients-inner">
-            <p id="trusted-by-title" className="clients-eyebrow" data-sgr-stagger="0">
-              <span className="clients-eyebrow-muted">Trusted by</span>
-              <span className="clients-roll-window" aria-live="polite">
-                {rollState.outgoing ? (
-                  <span
-                    key={`out-${rollState.seq}`}
-                    className="clients-roll-item is-rolling-out"
-                    aria-hidden="true"
-                  >
-                    <em>{rollState.outgoing.label}</em>
-                    {rollState.outgoing.isClient ? (
-                      <ArrowUpRight size={28} strokeWidth={1.9} aria-hidden="true" />
+            <section className="clients-section" aria-labelledby="trusted-by-title">
+              <div className="clients-inner">
+                <p id="trusted-by-title" className="clients-eyebrow" data-sgr-stagger="0">
+                  <span className="clients-eyebrow-muted">Trusted by</span>
+                  <span className="clients-roll-window" aria-live="polite">
+                    {rollState.outgoing ? (
+                      <span
+                        key={`out-${rollState.seq}`}
+                        className="clients-roll-item is-rolling-out"
+                        aria-hidden="true"
+                      >
+                        <em>{rollState.outgoing.label}</em>
+                        {rollState.outgoing.isClient ? (
+                          <ArrowUpRight size={28} strokeWidth={1.9} aria-hidden="true" />
+                        ) : null}
+                      </span>
                     ) : null}
+                    <span
+                      key={`in-${rollState.seq}`}
+                      className={`clients-roll-item${rollState.outgoing ? " is-rolling-in" : ""}`}
+                    >
+                      <em>{rollState.current.label}</em>
+                      {rollState.current.isClient ? (
+                        <ArrowUpRight size={28} strokeWidth={1.9} aria-hidden="true" />
+                      ) : null}
+                    </span>
                   </span>
-                ) : null}
-                <span
-                  key={`in-${rollState.seq}`}
-                  className={`clients-roll-item${rollState.outgoing ? " is-rolling-in" : ""}`}
+                </p>
+                <ul
+                  className="clients-grid"
+                  onMouseLeave={() => setHoveredClientId(null)}
                 >
-                  <em>{rollState.current.label}</em>
-                  {rollState.current.isClient ? (
-                    <ArrowUpRight size={28} strokeWidth={1.9} aria-hidden="true" />
-                  ) : null}
-                </span>
-              </span>
-            </p>
-            <ul
-              className="clients-grid"
-              onMouseLeave={() => setHoveredClientId(null)}
-            >
-              {CLIENT_LOGOS.map((slot, index) => {
-                const isHov = hoveredClientId === slot.id
-                const isDim = Boolean(hoveredClientId && hoveredClientId !== slot.id)
-                const staggerStep = (Math.floor(index / 4) + 1 + (index % 4) * 0.2).toFixed(2)
-                const cls = [
-                  "client-cell",
-                  isHov ? "is-hovered" : "",
-                  isDim ? "is-dimmed" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")
+                  {CLIENT_LOGOS.map((slot, index) => {
+                    const isHov = hoveredClientId === slot.id
+                    const isDim = Boolean(hoveredClientId && hoveredClientId !== slot.id)
+                    const staggerStep = (Math.floor(index / 4) + 1 + (index % 4) * 0.2).toFixed(2)
+                    const cls = [
+                      "client-cell",
+                      isHov ? "is-hovered" : "",
+                      isDim ? "is-dimmed" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
 
-                return (
-                  <li
-                    key={slot.id}
-                    className={cls}
-                    data-sgr-stagger={staggerStep}
-                    tabIndex={0}
-                    onMouseEnter={() => setHoveredClientId(slot.id)}
-                    onFocus={() => setHoveredClientId(slot.id)}
-                    onBlur={() => setHoveredClientId(null)}
-                  >
-                    {isHov ? <ClientTileCanvas active={true} /> : null}
-                    <div className="client-cell-content">
-                      <LogoMark shape={slot.shape} />
-                      <div className="client-cell-text">
-                        <span className="client-label">{slot.label}</span>
-                        <span className="client-sector mono-tag">{slot.sector}</span>
-                      </div>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </section>
+                    return (
+                      <li
+                        key={slot.id}
+                        className={cls}
+                        data-sgr-stagger={staggerStep}
+                        tabIndex={0}
+                        onMouseEnter={() => setHoveredClientId(slot.id)}
+                        onFocus={() => setHoveredClientId(slot.id)}
+                        onBlur={() => setHoveredClientId(null)}
+                      >
+                        {isHov ? <ClientTileCanvas active={true} /> : null}
+                        <div className="client-cell-content">
+                          <LogoMark shape={slot.shape} />
+                          <div className="client-cell-text">
+                            <span className="client-label">{slot.label}</span>
+                            <span className="client-sector mono-tag">{slot.sector}</span>
+                          </div>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            </section>
           }
         />
 

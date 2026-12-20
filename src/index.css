@@ -4463,7 +4463,7 @@ html:has(.site) body {
   transition: opacity 0.5s ease;
 }
 
-.spotlight-card > :not(.spotlight-card-glow) {
+.spotlight-card> :not(.spotlight-card-glow) {
   position: relative;
   z-index: 1;
 }
@@ -6068,6 +6068,7 @@ html:has(.site) body {
     opacity: 1;
     filter: blur(0px);
   }
+
   to {
     transform: translate3d(0, -108%, 0);
     opacity: 0;
@@ -6081,6 +6082,7 @@ html:has(.site) body {
     opacity: 0.15;
     filter: blur(3px);
   }
+
   to {
     transform: translate3d(0, 0%, 0);
     opacity: 1;
@@ -6089,6 +6091,7 @@ html:has(.site) body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .clients-roll-item.is-rolling-out,
   .clients-roll-item.is-rolling-in {
     animation: none;
@@ -6860,6 +6863,7 @@ html:has(.site) body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .edge-flare-slice,
   .footer-horizon-refract .edge-flare-layer {
     backdrop-filter: blur(10px);
@@ -6903,9 +6907,9 @@ html:has(.site) body {
   transition: opacity 380ms ease, filter 380ms ease;
 }
 
-.site.is-pillar-isolate > header,
-.site.is-pillar-transition > header,
-.site.is-pillar-isolate > .home-mode-switch {
+.site.is-pillar-isolate>header,
+.site.is-pillar-transition>header,
+.site.is-pillar-isolate>.home-mode-switch {
   opacity: 0.2;
   pointer-events: none;
   transition: opacity 380ms ease;
@@ -7078,7 +7082,7 @@ html:has(.site) body {
   min-height: 0;
 }
 
-.pillar-domain-grid > li {
+.pillar-domain-grid>li {
   min-width: 0;
   max-width: 100%;
 }
