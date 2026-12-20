@@ -554,18 +554,28 @@ export function LandingPage() {
           }
         />
 
-        {/* 3. Featured Projects — Full-Screen Interactive Warp Carousel (no autoplay spin) */}
+        {/* 3. Featured Projects — Full-Bleed Interactive Warp Carousel (no autoplay spin) */}
         <section className="featured-warp-section" aria-labelledby="featured-projects-title">
-          <div className="featured-warp-head" data-focus-pull="">
-            <div className="featured-warp-title-group">
-              <h2 id="featured-projects-title">Featured Projects</h2>
-              <span className="featured-warp-active-name">{activeProject.title}</span>
-            </div>
+          <div className="featured-warp-stage">
+            <WarpCarousel
+              cards={WARP_PROJECT_CARDS}
+              index={featuredIndex}
+              onIndexChange={setFeaturedIndex}
+              onCardClick={(idx) => {
+                const target = FEATURED_PROJECTS[idx]
+                if (target) navigate(target.to)
+              }}
+              autoplay={false}
+              step={1}
+              background="#000000"
+              warp={1}
+              ariaLabel="Featured projects"
+            />
+          </div>
+
+          <div className="featured-warp-head">
+            <h2 id="featured-projects-title">Featured Projects</h2>
             <div className="featured-warp-controls" aria-label="Project controls">
-              <Link className="featured-warp-link" to={activeProject.to}>
-                <span>View project</span>
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
               <span className="featured-warp-counter mono-tag">
                 {activeProject.number} / 0{FEATURED_PROJECTS.length}
               </span>
@@ -586,23 +596,6 @@ export function LandingPage() {
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
-          </div>
-
-          <div className="featured-warp-stage">
-            <WarpCarousel
-              cards={WARP_PROJECT_CARDS}
-              index={featuredIndex}
-              onIndexChange={setFeaturedIndex}
-              onCardClick={(idx) => {
-                const target = FEATURED_PROJECTS[idx]
-                if (target) navigate(target.to)
-              }}
-              autoplay={false}
-              step={1}
-              background="#000000"
-              warp={1}
-              ariaLabel="Featured projects"
-            />
           </div>
         </section>
 
