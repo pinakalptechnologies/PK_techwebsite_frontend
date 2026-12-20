@@ -554,11 +554,18 @@ export function LandingPage() {
           }
         />
 
-        {/* 3. Featured Projects — Interactive Warp Carousel (no autoplay spin) */}
+        {/* 3. Featured Projects — Full-Screen Interactive Warp Carousel (no autoplay spin) */}
         <section className="featured-warp-section" aria-labelledby="featured-projects-title">
           <div className="featured-warp-head" data-focus-pull="">
-            <h2 id="featured-projects-title">Featured Projects</h2>
+            <div className="featured-warp-title-group">
+              <h2 id="featured-projects-title">Featured Projects</h2>
+              <span className="featured-warp-active-name">{activeProject.title}</span>
+            </div>
             <div className="featured-warp-controls" aria-label="Project controls">
+              <Link className="featured-warp-link" to={activeProject.to}>
+                <span>View project</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
               <span className="featured-warp-counter mono-tag">
                 {activeProject.number} / 0{FEATURED_PROJECTS.length}
               </span>
@@ -596,24 +603,6 @@ export function LandingPage() {
               warp={1}
               ariaLabel="Featured projects"
             />
-          </div>
-
-          <div className="featured-warp-meta" data-focus-pull="">
-            <div className="featured-warp-copy">
-              <h3>{activeProject.title}</h3>
-              <p>{activeProject.summary}</p>
-            </div>
-            <div className="featured-warp-side">
-              <ul className="featured-card-tags">
-                {activeProject.tags.map((tag) => (
-                  <li key={tag}>{tag}</li>
-                ))}
-              </ul>
-              <Link className="featured-warp-link" to={activeProject.to}>
-                <span>View project</span>
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
           </div>
         </section>
 
