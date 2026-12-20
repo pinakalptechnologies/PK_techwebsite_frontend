@@ -5923,7 +5923,12 @@ html:has(.site) body {
   z-index: 2;
   background: var(--sgr-after, #000000);
   overflow: hidden;
+  pointer-events: none;
   clip-path: inset(100% 0 0 0);
+}
+
+.sgr-after[data-sgr-transitioning="true"] .client-cell {
+  transition: border-color 0.24s ease, color 0.24s ease, box-shadow 0.28s ease;
 }
 
 .sgr-after-shift {
@@ -6014,6 +6019,12 @@ html:has(.site) body {
 .clients-eyebrow-muted {
   color: #fcfcfc;
   font-weight: 800;
+}
+
+.clients-eyebrow-count {
+  font-style: italic;
+  font-weight: 700;
+  color: rgba(252, 252, 252, 0.56);
 }
 
 .clients-eyebrow-active {

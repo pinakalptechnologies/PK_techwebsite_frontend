@@ -596,24 +596,26 @@ export function LandingPage() {
           after={
         <section className="clients-section" aria-labelledby="trusted-by-title">
           <div className="clients-inner">
-            <p id="trusted-by-title" className="clients-eyebrow" data-focus-pull="">
+            <p id="trusted-by-title" className="clients-eyebrow" data-sgr-stagger="0">
               {activeClient ? (
                 <span className="clients-eyebrow-active is-visible">
                   <span>Trusted by {activeClient.name}</span>
                   <ArrowUpRight size={18} strokeWidth={1.75} aria-hidden="true" />
                 </span>
               ) : (
-                <span className="clients-eyebrow-muted">Trusted by 150+ clients</span>
+                <span className="clients-eyebrow-muted">
+                  Trusted by <em className="clients-eyebrow-count">150+ clients</em>
+                </span>
               )}
             </p>
             <ul
               className="clients-grid"
-              data-focus-pull=""
               onMouseLeave={() => setHoveredClientId(null)}
             >
-              {CLIENT_LOGOS.map((slot) => {
+              {CLIENT_LOGOS.map((slot, index) => {
                 const isHov = hoveredClientId === slot.id
                 const isDim = Boolean(hoveredClientId && hoveredClientId !== slot.id)
+                const staggerStep = (Math.floor(index / 4) + 1 + (index % 4) * 0.2).toFixed(2)
                 const cls = [
                   "client-cell",
                   isHov ? "is-hovered" : "",
@@ -626,6 +628,7 @@ export function LandingPage() {
                   <li
                     key={slot.id}
                     className={cls}
+                    data-sgr-stagger={staggerStep}
                     tabIndex={0}
                     onMouseEnter={() => setHoveredClientId(slot.id)}
                     onFocus={() => setHoveredClientId(slot.id)}

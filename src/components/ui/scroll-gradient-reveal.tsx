@@ -138,55 +138,83 @@ export function ScrollGradientReveal({
     const fogPath = fogPathRef.current
     if (!track || !stage || !afterEl || !shiftEl || !glassEl || !maskPath || !fogPath) return
 
-    let shown = -1
+    let shown = 0
     let raf = 0
-    let lastTarget = -1
-    let phase: "hero" | "clients" | null = null
-    let lock = false
+    let animId = 0
+    let animating = false
+    let animStart = 0
+    let animFrom = 0
+    let animTo: 0 | 1 = 1
+    let animDuration = 900
+    let animTrackTop = 0
+    let cooldownUntil = 0
+    let phase: "hero" | "clients" = "hero"
 
-    const layoutAndDraw = (snap: boolean) => {
+    const staggerItems = Array.from(
+      afterEl.querySelectorAll<HTMLElement>("[data-sgr-stagger]"),
+    ).map((el) => ({
+      el,
+      step: Number.parseFloat(el.dataset.sgrStagger || "0") || 0,
+    }))
+
+    const clearStagger = () => {
+      for (const { el } of staggerItems) {
+        el.style.removeProperty("opacity")
+        el.style.removeProperty("filter")
+        el.style.removeProperty("transform")
+      }
+    }
+
+    const applyStagger = (progress: number) => {
+      if (progress >= 0.999) {
+        clearStagger()
+        return
+      }
+      for (const { el, step } of staggerItems) {
+        const start = 0.22 + step * 0.1
+        const span = 0.38
+        const local = clamp01((progress - start) / span)
+        const eased = 1 - (1 - local) * (1 - local)
+        if (eased >= 0.999) {
+          el.style.removeProperty("opacity")
+          el.style.removeProperty("filter")
+          el.style.removeProperty("transform")
+        } else {
+          el.style.opacity = eased.toFixed(3)
+          el.style.filter = `blur(${((1 - eased) * 14).toFixed(2)}px)`
+          el.style.transform = `translate3d(0, ${((1 - eased) * 18).toFixed(1)}px, 0)`
+        }
+      }
+    }
+
+    const getMetrics = () => {
       const view = stage.clientHeight || window.innerHeight
       const overflow = Math.max(0, shiftEl.scrollHeight - view)
       track.style.height = `${view * (1 + scrollLength) + overflow}px`
       const rect = track.getBoundingClientRect()
       const travel = Math.max(1, view * scrollLength)
-      const target = clamp01(-rect.top / travel)
       const stageWidth = stage.clientWidth || window.innerWidth
       const aspect = stageWidth / Math.max(view, 1)
-      const first = lastTarget < 0
-      const goingDown = !first && target > lastTarget + 0.002
-      const goingUp = !first && target < lastTarget - 0.002
-      lastTarget = target
-      const crest = edgeAt(wavePosition, target, aspect, waveHeight, waveWidth, wavePosition, softness)
-      if (phase === null) {
-        phase = crest >= 0.3 ? "clients" : "hero"
-      } else if (phase === "hero" && goingDown && crest >= 0.3 && !lock) {
-        lock = true
-        phase = "clients"
-        window.scrollTo({ top: window.scrollY + rect.top + travel, behavior: "auto" })
-        requestAnimationFrame(() => {
-          lock = false
-        })
-      } else if (phase === "clients" && goingUp && crest <= 0.3 && !lock) {
-        lock = true
-        phase = "hero"
-        window.scrollTo({ top: window.scrollY + rect.top, behavior: "auto" })
-        requestAnimationFrame(() => {
-          lock = false
-        })
-      }
-      const follow = 1 - clamp(smoothness, 0, 0.95) * 0.9
-      if (snap || shown < 0) {
-        shown = target
-      } else {
-        const diff = target - shown
-        shown = Math.abs(diff) < 0.0008 ? target : shown + diff * follow
-      }
+      const trackTop = window.scrollY + rect.top
+      return { view, overflow, rect, travel, stageWidth, aspect, trackTop }
+    }
 
-      const clips = waveClips(shown, aspect, waveHeight, waveWidth, wavePosition, softness)
+    const draw = (
+      progress: number,
+      view: number,
+      overflow: number,
+      rectTop: number,
+      travel: number,
+      stageWidth: number,
+      aspect: number,
+    ) => {
+      const clips = waveClips(progress, aspect, waveHeight, waveWidth, wavePosition, softness)
       setClip(afterEl, "none")
       afterEl.style.mask = "url(#sgr-crest-mask)"
       afterEl.style.setProperty("-webkit-mask", "url(#sgr-crest-mask)")
+      // CSS masks do not pass pointer events through transparent regions,
+      // so keep .sgr-after inert until the clients layer has fully arrived.
+      afterEl.style.pointerEvents = progress >= 0.92 ? "auto" : "none"
       setClip(glassEl, "none")
       glassEl.style.mask = "url(#sgr-fog-mask)"
       glassEl.style.setProperty("-webkit-mask", "url(#sgr-fog-mask)")
@@ -221,29 +249,115 @@ export function ScrollGradientReveal({
       fog += `L${(-bleed).toFixed(1)} ${firstInner.toFixed(1)} Z`
       fogPath.setAttribute("d", fog)
 
-      const past = Math.max(0, -rect.top - travel)
+      applyStagger(progress)
+
+      const past = Math.max(0, -rectTop - travel)
       shiftEl.style.transform = `translate3d(0, ${-Math.min(overflow, past)}px, 0)`
-      return shown !== target
+    }
+
+    const layoutFromScroll = () => {
+      const { view, overflow, rect, travel, stageWidth, aspect } = getMetrics()
+      const target = clamp01(-rect.top / travel)
+      shown = target
+      phase = target >= 0.5 ? "clients" : "hero"
+      draw(target, view, overflow, rect.top, travel, stageWidth, aspect)
+    }
+
+    const stepTransition = (now: number) => {
+      animId = 0
+      const { view, overflow, travel, stageWidth, aspect } = getMetrics()
+      const t = clamp01((now - animStart) / animDuration)
+      // Fast onset, silky settle so a single wheel notch feels like one fluid transition.
+      const eased = 1 - Math.pow(1 - t, 3)
+      const p = animFrom + (animTo - animFrom) * eased
+      shown = p
+      const targetY = animTrackTop + p * travel
+      window.scrollTo({ top: targetY, behavior: "instant" })
+      draw(p, view, overflow, animTrackTop - targetY, travel, stageWidth, aspect)
+
+      if (t < 1) {
+        animId = requestAnimationFrame(stepTransition)
+      } else {
+        animating = false
+        phase = animTo === 1 ? "clients" : "hero"
+        shown = animTo
+        cooldownUntil = performance.now() + 260
+        delete afterEl.dataset.sgrTransitioning
+        draw(animTo, view, overflow, -animTo * travel, travel, stageWidth, aspect)
+      }
+    }
+
+    const startTransition = (to: 0 | 1) => {
+      if (animId) cancelAnimationFrame(animId)
+      const { trackTop } = getMetrics()
+      animating = true
+      animFrom = shown
+      animTo = to
+      animTrackTop = trackTop
+      animStart = performance.now()
+      animDuration = to === 1 ? 920 : 760
+      afterEl.dataset.sgrTransitioning = "true"
+      animId = requestAnimationFrame(stepTransition)
+    }
+
+    const isInsideOverlay = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return false
+      return Boolean(target.closest('.cmd-overlay, .mega-menu, [role="dialog"]'))
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || document.body.style.overflow === "hidden" || isInsideOverlay(event.target)) {
+        return
+      }
+      if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return
+
+      const { rect, travel } = getMetrics()
+      const pos = -rect.top
+
+      if (animating) {
+        event.preventDefault()
+        return
+      }
+
+      if (performance.now() < cooldownUntil && pos >= -8 && pos <= travel + 28) {
+        event.preventDefault()
+        return
+      }
+
+      if (phase === "hero" && pos >= -4 && pos < travel - 2 && event.deltaY > 4) {
+        event.preventDefault()
+        startTransition(1)
+      } else if (phase === "clients" && pos > 2 && pos <= travel + 24 && event.deltaY < -4) {
+        event.preventDefault()
+        startTransition(0)
+      }
     }
 
     const tick = () => {
       raf = 0
-      if (layoutAndDraw(false)) raf = requestAnimationFrame(tick)
+      if (!animating) layoutFromScroll()
     }
 
     const kick = () => {
+      if (animating) return
       if (!raf) raf = requestAnimationFrame(tick)
     }
 
-    layoutAndDraw(true)
+    layoutFromScroll()
     const observer = new ResizeObserver(kick)
     observer.observe(stage)
     observer.observe(shiftEl)
+    window.addEventListener("wheel", onWheel, { passive: false })
     window.addEventListener("scroll", kick, { passive: true })
     window.addEventListener("resize", kick)
     return () => {
       if (raf) cancelAnimationFrame(raf)
+      if (animId) cancelAnimationFrame(animId)
+      delete afterEl.dataset.sgrTransitioning
+      afterEl.style.removeProperty("pointer-events")
+      clearStagger()
       observer.disconnect()
+      window.removeEventListener("wheel", onWheel)
       window.removeEventListener("scroll", kick)
       window.removeEventListener("resize", kick)
     }
