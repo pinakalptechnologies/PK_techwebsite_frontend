@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from "lucide-react"
-import { Link, useLocation, useSearchParams } from "react-router-dom"
+import { ArrowRight, ArrowUpRight, Search } from "lucide-react"
+import { Link, useNavigate } from "react-router-dom"
 
 import { SeoHead } from "@/components/site/SeoHead"
 import { ServicesDial } from "@/components/site/ServicesDial"
@@ -9,8 +9,8 @@ import {
   SITE_URL,
   domains,
   executivePillars,
+  pillarPathForSlug,
   servicesFaqs,
-  type Domain,
   type ExecutivePillar,
   type ViewMode,
 } from "@/content/site"
@@ -77,11 +77,11 @@ const PILLAR_ROW_GROUPS: ReadonlyArray<{
   label: string
   badge: string
 }> = [
-  { slug: "enterprise-core", label: "01 SOFTWARE", badge: "P01" },
-  { slug: "applied-ai-vision", label: "02 AI", badge: "P02" },
-  { slug: "data-scrapers-automation", label: "03 DATA", badge: "P03" },
-  { slug: "security-cloud-web3", label: "04 SECURITY", badge: "P04" },
-]
+    { slug: "enterprise-core", label: "01 SOFTWARE", badge: "P01" },
+    { slug: "applied-ai-vision", label: "02 AI", badge: "P02" },
+    { slug: "data-scrapers-automation", label: "03 DATA", badge: "P03" },
+    { slug: "security-cloud-web3", label: "04 SECURITY", badge: "P04" },
+  ]
 
 function trackSpecular(event: React.PointerEvent<HTMLElement>) {
   const rect = event.currentTarget.getBoundingClientRect()
@@ -91,34 +91,13 @@ function trackSpecular(event: React.PointerEvent<HTMLElement>) {
 
 type DeckPhase = "deck" | "exiting" | "matrix"
 
-function resolveInitialWindowDomain(hash: string, pillarParam: string | null): string | null {
-  const cleanHash = hash.replace("#", "")
-  if (cleanHash) {
-    const byDomain = domains.find((d) => d.id === cleanHash)
-    if (byDomain) return byDomain.id
-    const byPillar = domains.find((d) => d.pillarSlug === cleanHash)
-    if (byPillar) return byPillar.id
-  }
-  if (pillarParam) {
-    const byPillar = domains.find((d) => d.pillarSlug === pillarParam)
-    if (byPillar) return byPillar.id
-  }
-  return null
-}
-
 export function ServicesPage() {
-  const location = useLocation()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const queryParam = searchParams.get("q") ?? ""
-  const pillarParam = searchParams.get("pillar")
+  const navigate = useNavigate()
 
   const [viewMode, setViewMode] = useState<ViewMode>("executive")
   const [deckPhase, setDeckPhase] = useState<DeckPhase>("deck")
   const [hoveredPillar, setHoveredPillar] = useState<ExecutivePillar["slug"] | null>(null)
   const [hoveredDomainId, setHoveredDomainId] = useState<string | null>(null)
-  const [windowDomainId, setWindowDomainId] = useState<string | null>(() =>
-    resolveInitialWindowDomain(location.hash, pillarParam),
-  )
 
   const deckStageRef = useRef<HTMLElement>(null)
   const deckCardsRef = useRef<HTMLDivElement>(null)
@@ -128,31 +107,6 @@ export function ServicesPage() {
 
   const hoveredDomainPillar = domains.find((d) => d.id === hoveredDomainId)?.pillarSlug ?? null
   const activeHoverPillar = hoveredPillar ?? hoveredDomainPillar
-
-  // Sync deep links (#domain-id or ?pillar= or ?q=) from NavPill Mega-Menus & Cmd+K Search
-  useEffect(() => {
-    const nextId = resolveInitialWindowDomain(location.hash, pillarParam)
-    if (nextId) {
-      setWindowDomainId(nextId)
-    } else if (queryParam.trim()) {
-      const q = queryParam.trim().toLowerCase()
-      const matched = domains.find(
-        (d) =>
-          d.name.toLowerCase().includes(q) ||
-          d.services.some((s) => s.name.toLowerCase().includes(q)),
-      )
-      if (matched) setWindowDomainId(matched.id)
-    }
-  }, [location.hash, pillarParam, queryParam])
-
-  useEffect(() => {
-    if (!windowDomainId || typeof window === "undefined") return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeDomainWindow()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [windowDomainId])
 
   // Pinned 4-Pillar Deck -> Calm Two-Beat Transition (220ms fade-out + 830ms matrix) -> 4-Row Matrix
   useEffect(() => {
@@ -323,19 +277,11 @@ export function ServicesPage() {
     }
   }, [])
 
-  function openDomainWindow(domainId: string) {
-    setWindowDomainId(domainId)
+  function navigateToDomain(domainId: string) {
+    const dom = domains.find((item) => item.id === domainId)
+    if (!dom) return
+    navigate(`${pillarPathForSlug(dom.pillarSlug)}#${dom.id}`)
   }
-
-  function closeDomainWindow() {
-    setWindowDomainId(null)
-    if (queryParam) {
-      setSearchParams({}, { replace: true })
-    }
-  }
-
-  const activeWindowIndex = windowDomainId ? domains.findIndex((d) => d.id === windowDomainId) : -1
-  const activeWindowDomain: Domain | null = activeWindowIndex >= 0 ? domains[activeWindowIndex] : null
 
   const schemas = [
     {
@@ -493,33 +439,29 @@ export function ServicesPage() {
                           >
                             {pillarDomains.map((dom) => (
                               <li key={dom.id}>
-                                <button
-                                  type="button"
+                                <Link
+                                  to={`${pillarPathForSlug(dom.pillarSlug)}#${dom.id}`}
                                   className="pillar-domain-card-btn"
-                                  onClick={() => openDomainWindow(dom.id)}
                                 >
                                   <span className="pillar-dom-name">{dom.name}</span>
                                   <span className="pillar-dom-meta mono-tag">
-                                    {dom.services.length} services · inspect →
+                                    {dom.services.length} services →
                                   </span>
-                                </button>
+                                </Link>
                               </li>
                             ))}
                           </ul>
 
                           <div className="pillar-card-actions">
-                            <button
-                              type="button"
+                            <Link
                               className="explore pillar-explore pillar-explore-btn"
-                              onClick={() => {
-                                if (pillarDomains[0]) openDomainWindow(pillarDomains[0].id)
-                              }}
+                              to={pillarPathForSlug(pillar.slug)}
                             >
                               Explore capabilities
                               <span className="explore-icon" aria-hidden="true">
                                 <ArrowUpRight />
                               </span>
-                            </button>
+                            </Link>
                             <Link
                               className="service-request pillar-scope-btn"
                               to={`/request?service=${encodeURIComponent(pillar.title)}`}
@@ -646,7 +588,7 @@ export function ServicesPage() {
                                 className={itemCls}
                                 onMouseEnter={() => setHoveredDomainId(dom.id)}
                                 onMouseLeave={() => setHoveredDomainId(null)}
-                                onClick={() => openDomainWindow(dom.id)}
+                                onClick={() => navigateToDomain(dom.id)}
                               >
                                 <span className="matrix-sector-meta-row">
                                   <span className="mono-tag matrix-sec-idx">{seqNum}</span>
@@ -668,7 +610,7 @@ export function ServicesPage() {
         </section>
 
         {/* Act 2b: Direct Table-to-Circle Morph into Zero-Shift Pinned ServicesDial */}
-        <ServicesDial viewMode={viewMode} onOpenDomain={openDomainWindow} />
+        <ServicesDial viewMode={viewMode} />
 
         {/* Act 3: Lower sections (Commercial transparency, 4-step Protocol, Scoping CTA) */}
         <div id="act-lower" className="act3-lower">
@@ -751,117 +693,6 @@ export function ServicesPage() {
           </section>
         </div>
       </main>
-
-      {/* Domain Capability Modal (triggered by Dial OPEN SERVICES, Matrix sectors, Pillar cards, Mega-Menus, Cmd+K) */}
-      {activeWindowDomain ? (
-        <div
-          className="domain-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="domain-modal-title"
-          onClick={closeDomainWindow}
-        >
-          <article className="domain-modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="domain-modal-top">
-              <div>
-                <p className="mono-tag domain-modal-kicker">
-                  {String(activeWindowIndex + 1).padStart(2, "0")} / 13 · {activeWindowDomain.pillar} ·{" "}
-                  {activeWindowDomain.services.length} services
-                </p>
-                <h2 id="domain-modal-title">{activeWindowDomain.name}</h2>
-              </div>
-              <div className="domain-modal-controls">
-                <div className="view-toggle view-toggle-compact" role="group" aria-label="Modal view toggle">
-                  <button
-                    type="button"
-                    className={viewMode === "executive" ? "is-on" : ""}
-                    onClick={() => setViewMode("executive")}
-                  >
-                    Executive
-                  </button>
-                  <button
-                    type="button"
-                    className={viewMode === "technical" ? "is-on" : ""}
-                    onClick={() => setViewMode("technical")}
-                  >
-                    Technical
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="domain-modal-close"
-                  aria-label="Close domain capabilities window"
-                  onClick={closeDomainWindow}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            </div>
-
-            <p className="domain-modal-desc">
-              {viewMode === "executive" ? activeWindowDomain.definition : activeWindowDomain.technicalNotes}
-            </p>
-
-            <ul className="domain-modal-services">
-              {activeWindowDomain.services.map((svc) => {
-                const isMatch =
-                  queryParam.trim() &&
-                  (svc.name.toLowerCase().includes(queryParam.trim().toLowerCase()) ||
-                    svc.detail.toLowerCase().includes(queryParam.trim().toLowerCase()))
-                return (
-                  <li key={svc.name} className={isMatch ? "is-search-match" : ""}>
-                    <strong>{svc.name}</strong>
-                    <span>{svc.detail}</span>
-                  </li>
-                )
-              })}
-            </ul>
-
-            <div className="domain-modal-prereqs">
-              <span className="mono-tag">CLIENT-OWNED PREREQUISITES (PASS-THROUGH): </span>
-              <span>{activeWindowDomain.prerequisites.join(" · ")}</span>
-            </div>
-
-            <div className="domain-modal-foot">
-              <div className="domain-modal-pager">
-                <button
-                  type="button"
-                  className="dial-step-btn"
-                  aria-label="Previous domain"
-                  onClick={() => {
-                    const prev = domains[(activeWindowIndex - 1 + domains.length) % domains.length]
-                    setWindowDomainId(prev.id)
-                  }}
-                >
-                  <ArrowLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="dial-step-btn"
-                  aria-label="Next domain"
-                  onClick={() => {
-                    const next = domains[(activeWindowIndex + 1) % domains.length]
-                    setWindowDomainId(next.id)
-                  }}
-                >
-                  <ArrowRight size={14} />
-                </button>
-              </div>
-
-              <Link
-                className="twin-pill twin-pill-compact"
-                to={`/request?service=${encodeURIComponent(activeWindowDomain.name)}`}
-                onClick={closeDomainWindow}
-              >
-                <span className="twin-pill-label">Scope this domain</span>
-                <span className="twin-pill-circle" aria-hidden="true">
-                  <ArrowUpRight size={15} />
-                </span>
-              </Link>
-            </div>
-          </article>
-        </div>
-      ) : null}
     </>
   )
 }

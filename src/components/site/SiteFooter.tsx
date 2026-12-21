@@ -2,20 +2,20 @@ import { ArrowLeft } from "lucide-react"
 import { Link } from "react-router-dom"
 
 const FOOTER_SECTORS = [
-  { label: "Software", to: "/services#enterprise-core" },
-  { label: "AI", to: "/services#applied-ai-vision" },
-  { label: "Data", to: "/services#data-scrapers-automation" },
-  { label: "Security", to: "/services#security-cloud-web3" },
+  { label: "Software", to: "/software" },
+  { label: "AI", to: "/ai" },
+  { label: "Data", to: "/data" },
+  { label: "Security", to: "/security" },
 ]
 
 const FOOTER_SERVICES = [
-  { label: "Core Business Software", to: "/services#core-business-software" },
-  { label: "AI, LLMs & Agents", to: "/services#ai-llm-agents" },
-  { label: "Scrapers & Extraction", to: "/services#scrapers-extraction" },
-  { label: "Security & AI Defense", to: "/services#security-ai-defense" },
-  { label: "E-Commerce & FinTech", to: "/services#ecommerce-fintech" },
-  { label: "Cloud & DevOps", to: "/services#cloud-devops-networking" },
-  { label: "Web & Browser Tools", to: "/services#web-platforms-comms" },
+  { label: "Core Business Software", to: "/software#core-business-software" },
+  { label: "AI, LLMs & Agents", to: "/ai#ai-llm-agents" },
+  { label: "Scrapers & Extraction", to: "/data#scrapers-extraction" },
+  { label: "Security & AI Defense", to: "/security#security-ai-defense" },
+  { label: "E-Commerce & FinTech", to: "/software#ecommerce-fintech" },
+  { label: "Cloud & DevOps", to: "/security#cloud-devops-networking" },
+  { label: "Web & Browser Tools", to: "/security#web-platforms-comms" },
 ]
 
 export function SiteFooter() {

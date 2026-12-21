@@ -93,6 +93,28 @@ export type ServiceItem = {
   detail: string
 }
 
+export function serviceSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+}
+
+const PILLAR_PATHS: Record<string, string> = {
+  "enterprise-core": "/software",
+  "applied-ai-vision": "/ai",
+  "data-scrapers-automation": "/data",
+  "security-cloud-web3": "/security",
+  software: "/software",
+  ai: "/ai",
+  data: "/data",
+  security: "/security",
+}
+
+export function pillarPathForSlug(pillarSlug: string): string {
+  return PILLAR_PATHS[pillarSlug] ?? "/software"
+}
+
 export type Domain = {
   id: string
   name: string
@@ -784,21 +806,135 @@ export type ClientLogoSlot = {
   label: string
   sector: string
   shape: "monolith" | "hex" | "grid" | "prism" | "ring" | "cross"
+  logoSrc?: string
+  glowColor?: string
+  maskShape?: "rect" | "square" | "circle"
 }
 
+export interface Testimonial {
+  id: string
+  quote: string
+  authorName: string
+  role: string
+  company: string
+  pillar?: "software" | "ai" | "data" | "security"
+  projectId?: string
+  clientLogoId?: string
+  avatarSrc?: string
+  handle?: string
+}
+
+/**
+ * Shared client testimonial store.
+ * Adding an object here automatically replaces the placeholder cards inside
+ * the 3D marquee on /about and attaches matching quotes inside /work#<projectId>
+ * case studies. Keep clientLogoId aligned with CLIENT_LOGOS[].id when used.
+ * Left empty by default so no fabricated quotes attach to /work case studies.
+ */
+export const TESTIMONIALS: Testimonial[] = []
+
+/**
+ * Placeholder slots rendered inside the 3D vertical marquee on /about while
+ * TESTIMONIALS is empty. Replace text and add avatarSrc paths once approved
+ * client quotes and photos are ready.
+ */
+export const TESTIMONIAL_PLACEHOLDERS: Testimonial[] = [
+  {
+    id: "slot-01",
+    authorName: "Client Name 01",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "software",
+    quote: "Placeholder quote — approved client feedback for custom software delivery will be added here.",
+  },
+  {
+    id: "slot-02",
+    authorName: "Client Name 02",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "ai",
+    quote: "Placeholder quote — approved client feedback for applied AI systems will be added here.",
+  },
+  {
+    id: "slot-03",
+    authorName: "Client Name 03",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "data",
+    quote: "Placeholder quote — approved client feedback for data pipelines and automation will be added here.",
+  },
+  {
+    id: "slot-04",
+    authorName: "Client Name 04",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "security",
+    quote: "Placeholder quote — approved client feedback for cloud and security work will be added here.",
+  },
+  {
+    id: "slot-05",
+    authorName: "Client Name 05",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "software",
+    quote: "Placeholder quote — client note on workflow clarity and daily operator UX will be added here.",
+  },
+  {
+    id: "slot-06",
+    authorName: "Client Name 06",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "ai",
+    quote: "Placeholder quote — client note on private search or automation rollout will be added here.",
+  },
+  {
+    id: "slot-07",
+    authorName: "Client Name 07",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "data",
+    quote: "Placeholder quote — client note on reporting and structured feeds will be added here.",
+  },
+  {
+    id: "slot-08",
+    authorName: "Client Name 08",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "security",
+    quote: "Placeholder quote — client note on reliability and handover ownership will be added here.",
+  },
+  {
+    id: "slot-09",
+    authorName: "Client Name 09",
+    role: "Role",
+    company: "Company Name",
+    handle: "@placeholder",
+    pillar: "software",
+    quote: "Placeholder quote — client note on phased deployment and ongoing support will be added here.",
+  },
+]
+
 export const CLIENT_LOGOS: ClientLogoSlot[] = [
-  { id: "client-01", name: "Client 01", label: "CLIENT 01", sector: "Steel Manufacturing", shape: "monolith" },
-  { id: "client-02", name: "Client 02", label: "CLIENT 02", sector: "Industrial Logistics", shape: "hex" },
-  { id: "client-03", name: "Client 03", label: "CLIENT 03", sector: "B2B Wholesale", shape: "grid" },
-  { id: "client-04", name: "Client 04", label: "CLIENT 04", sector: "Financial Ops", shape: "prism" },
-  { id: "client-05", name: "Client 05", label: "CLIENT 05", sector: "Supply Intelligence", shape: "ring" },
-  { id: "client-06", name: "Client 06", label: "CLIENT 06", sector: "Enterprise Security", shape: "cross" },
-  { id: "client-07", name: "Client 07", label: "CLIENT 07", sector: "Cloud Infrastructure", shape: "monolith" },
-  { id: "client-08", name: "Client 08", label: "CLIENT 08", sector: "Applied AI Systems", shape: "hex" },
-  { id: "client-09", name: "Client 09", label: "CLIENT 09", sector: "Plant Vision & QC", shape: "grid" },
-  { id: "client-10", name: "Client 10", label: "CLIENT 10", sector: "Trade & Treasury", shape: "prism" },
-  { id: "client-11", name: "Client 11", label: "CLIENT 11", sector: "Regulatory Tech", shape: "ring" },
-  { id: "client-12", name: "Client 12", label: "CLIENT 12", sector: "Digital Commerce", shape: "cross" },
+  { id: "client-01", name: "Shrusti", label: "Shrusti", sector: "", shape: "monolith", logoSrc: "/clients/shrusti.png", glowColor: "225, 38, 28", maskShape: "rect" },
+  { id: "client-02", name: "Future easy", label: "Future easy", sector: "", shape: "hex", logoSrc: "/clients/future-easy.png", glowColor: "249, 115, 22", maskShape: "square" },
+  { id: "client-03", name: "Sharda Darshan", label: "Sharda Darshan", sector: "", shape: "grid", logoSrc: "/clients/sharda-darshan.png", glowColor: "59, 130, 246", maskShape: "circle" },
+  { id: "client-04", name: "Ved Rise Ventures", label: "Ved Rise Ventures", sector: "", shape: "prism", logoSrc: "/clients/ved-rise.png", glowColor: "234, 179, 8", maskShape: "rect" },
+  { id: "client-05", name: "Aj Eventz", label: "Aj Eventz", sector: "", shape: "ring", logoSrc: "/clients/aj-eventz.png", glowColor: "217, 70, 239", maskShape: "rect" },
+  { id: "client-06", name: "APR Accessories", label: "APR Accessories", sector: "", shape: "cross", logoSrc: "/clients/apr.png", glowColor: "14, 165, 233", maskShape: "rect" },
+  { id: "client-07", name: "Ikon Pest Control", label: "Ikon Pest Control", sector: "", shape: "monolith", logoSrc: "/clients/ikon.png", glowColor: "250, 204, 21", maskShape: "rect" },
+  { id: "client-08", name: "GiftAura", label: "GiftAura", sector: "", shape: "hex", logoSrc: "/clients/giftaura.png", glowColor: "194, 164, 98", maskShape: "square" },
+  { id: "client-09", name: "Ashtarik Technology", label: "Ashtarik Technology", sector: "", shape: "grid", logoSrc: "/clients/ashtarik.png", glowColor: "16, 185, 129", maskShape: "rect" },
+  { id: "client-10", name: "Shriviz47", label: "Shriviz47", sector: "", shape: "prism", logoSrc: "/clients/shriviz47.png", glowColor: "255, 122, 0", maskShape: "square" },
+  { id: "client-11", name: "Sai Daya Steel", label: "Sai Daya Steel", sector: "", shape: "ring" },
+  { id: "client-12", name: "hatt india", label: "hatt india", sector: "", shape: "cross", logoSrc: "/clients/hatt.png", glowColor: "14, 195, 255", maskShape: "rect" },
 ]
 
 export type FeaturedProjectCard = {
@@ -830,7 +966,7 @@ export const FEATURED_PROJECTS: FeaturedProjectCard[] = [
     title: "Elfoxis",
     summary: "Elfoxis website.",
     tags: ["Website"],
-    to: "/work",
+    to: "/work#elfoxis",
     visual: "ai-assistant",
     videoSrc: null,
   },
@@ -840,7 +976,7 @@ export const FEATURED_PROJECTS: FeaturedProjectCard[] = [
     title: "Vedrise CRM",
     summary: "Vedrise CRM.",
     tags: ["CRM"],
-    to: "/work",
+    to: "/work#vedrise-crm",
     visual: "market-intel",
     videoSrc: null,
   },

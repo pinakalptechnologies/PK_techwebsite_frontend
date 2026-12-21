@@ -36,11 +36,6 @@ function mix(a: RGB, b: RGB, t: number): RGB {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }
 
-function ease(amount: number) {
-  const t = Math.min(1, Math.max(0, amount))
-  return 1 - (1 - t) ** 3
-}
-
 function cubic(p0: Pt, p1: Pt, p2: Pt, p3: Pt, steps: number) {
   const pts: Pt[] = []
   for (let i = 0; i <= steps; i++) {
@@ -55,13 +50,13 @@ function cubic(p0: Pt, p1: Pt, p2: Pt, p3: Pt, steps: number) {
 }
 
 function feederPoints(ox: number, oy: number, x: number, y: number) {
-  return cubic(
-    { x: ox, y: oy },
-    { x: ox + Math.min(140, Math.abs(x - ox) * 0.5), y: oy },
-    { x, y: oy + (y - oy) * 0.45 },
-    { x, y },
-    22,
-  )
+  const dx = x - ox
+  const dy = y - oy
+  const c1x = dx >= 0 ? ox + Math.min(120, dx * 0.45) : ox + Math.max(-90, dx * 0.28)
+  const c1y = dx >= 0 ? oy + Math.min(32, Math.max(0, dy) * 0.16) : oy + Math.min(54, Math.max(24, dy * 0.35))
+  const c2x = x
+  const c2y = oy + dy * 0.52
+  return cubic({ x: ox, y: oy }, { x: c1x, y: c1y }, { x: c2x, y: c2y }, { x, y }, 26)
 }
 
 function arcPoints(cx: number, cy: number, radius: number, a0: number, a1: number, steps: number) {
@@ -106,7 +101,8 @@ function ripple(points: Pt[], loopAt: number, time: number) {
     const ty = next.y - prev.y
     const len = Math.hypot(tx, ty) || 1
     const approach = loopAt <= 1 ? 1 : Math.min(1, i / loopAt)
-    const damp = (1 - approach) * (1 - approach)
+    const startPin = Math.min(1, i / 5)
+    const damp = (1 - approach) * (1 - approach) * startPin
     const amp = Math.sin(i * 0.55 - time * 0.004) * 8 * damp
     out.push({
       x: points[i].x + (-ty / len) * amp,
@@ -114,6 +110,32 @@ function ripple(points: Pt[], loopAt: number, time: number) {
     })
   }
   return out
+}
+
+function periodCenter(node: HTMLElement, ctx: CanvasRenderingContext2D | null): Pt {
+  const rect = restingRect(node)
+  if (!ctx) {
+    const fs = Number.parseFloat(getComputedStyle(node).fontSize) || 64
+    return { x: rect.left + rect.width * 0.5, y: rect.bottom - fs * 0.14 }
+  }
+  const cs = getComputedStyle(node)
+  ctx.save()
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+  ctx.textAlign = "left"
+  ctx.textBaseline = "alphabetic"
+  const m = ctx.measureText(".")
+  ctx.restore()
+  const lineH = rect.height || Number.parseFloat(cs.lineHeight) || Number.parseFloat(cs.fontSize) * 0.9
+  const fontAsc = m.fontBoundingBoxAscent ?? 0
+  const fontDesc = m.fontBoundingBoxDescent ?? 0
+  const contentH = fontAsc + fontDesc
+  const baselineY = contentH > 0 ? rect.top + (lineH - contentH) / 2 + fontAsc : rect.bottom - lineH * 0.14
+  const inkMidOffset = ((m.actualBoundingBoxAscent ?? 0) - (m.actualBoundingBoxDescent ?? 0)) / 2
+  const inkX =
+    typeof m.actualBoundingBoxRight === "number" && typeof m.actualBoundingBoxLeft === "number"
+      ? rect.left + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2
+      : rect.left + rect.width / 2
+  return { x: inkX, y: baselineY - inkMidOffset }
 }
 
 function paintStrand(
@@ -195,10 +217,9 @@ export function PillarTransitionOverlay({
     let navigated = false
     const timers: number[] = []
     const frames: number[] = []
-    const startedAt = performance.now()
-    const dock = { x: detail.ribbon.left + 24, y: detail.ribbon.top + detail.ribbon.height * 0.42, ready: 0 }
     const streams: Stream[] = []
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const startedAt = performance.now()
 
     const at = (ms: number, fn: () => void) => {
       const wait = Math.max(0, ms - (performance.now() - startedAt))
@@ -260,35 +281,6 @@ export function PillarTransitionOverlay({
       ctx.clearRect(0, 0, width, height)
       ctx.globalCompositeOperation = "lighter"
 
-      const glideAmount = dock.ready ? ease((now - dock.ready) / 870) : 0
-      const y0 = detail.ribbon.top + detail.ribbon.height * 0.42
-      const originX = detail.ribbon.left + 24 + (dock.x - (detail.ribbon.left + 24)) * glideAmount
-      const originY = y0 + (dock.y - y0) * glideAmount
-      const span = (detail.ribbon.width - 48) * (1 - glideAmount * 0.82) + 120 * glideAmount
-      const ribbonFade = now < startedAt + DRAW_AT ? 1 : Math.max(0, 1 - (now - (startedAt + DRAW_AT)) / 420)
-      if (ribbonFade > 0.02) {
-        for (let strand = 0; strand < 4; strand++) {
-          const pts: Pt[] = []
-          const freq = 1.5 + strand * 0.38
-          const speed = 0.00115 + strand * 0.00022
-          const amp = (9 + strand * 3.2) * (1 - glideAmount * 0.8)
-          const steps = 56
-          for (let i = 0; i <= steps; i++) {
-            const u = i / steps
-            const drift = Math.sin(now * 0.00045 + strand * 0.9) * 16 * Math.sin(Math.PI * u)
-            pts.push({
-              x: originX + u * span + drift,
-              y: originY + Math.sin(u * Math.PI * freq - now * speed + strand * 1.7) * amp,
-            })
-          }
-          const shimmer = 0.84 + 0.16 * Math.sin(now * 0.0022 + strand)
-          paintStrand(ctx, pts, (u) => {
-            const bias = theme.id === "ai" && strand % 2 === 0 ? 1 - u : u
-            return mix(colors[0], colors[1], bias)
-          }, 0, 1, shimmer * ribbonFade)
-        }
-      }
-
       for (const stream of streams) {
         const head = ((now - stream.born) / TRAVEL_MS) * 1.35
         if (head <= 0) continue
@@ -326,9 +318,6 @@ export function PillarTransitionOverlay({
         const dest = restingRect(title)
         const natural = wordRef.current?.offsetWidth || detail.rect.width
         const scale = dest.width > 0 && natural > 0 ? dest.width / natural : 1
-        dock.x = dest.left
-        dock.y = dest.bottom + 14
-        dock.ready = performance.now()
         setGliding(true)
         frame(() => {
           setGlide(`translate3d(${dest.left - detail.rect.left}px, ${dest.top - detail.rect.top}px, 0) scale(${scale})`)
@@ -343,16 +332,34 @@ export function PillarTransitionOverlay({
         finish(false)
         return
       }
-      const dockRect = restingRect(title)
-      const ox = dockRect.left
-      const oy = dockRect.bottom + 14
-      const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-trace]"))
+      const dot =
+        title.querySelector<HTMLElement>("[data-pillar-dot]") ??
+        title.querySelector<HTMLElement>(".pillar-page-dot")
+      const origin = dot ? periodCenter(dot, ctx) : (() => {
+        const dockRect = restingRect(title)
+        return { x: dockRect.right, y: dockRect.bottom }
+      })()
+      const ox = origin.x
+      const oy = origin.y
+      const vh = window.innerHeight || 900
+      const allTraceNodes = Array.from(document.querySelectorAll<HTMLElement>("[data-trace]"))
         .filter((node) => node.dataset.trace !== "title")
         .sort((a, b) => Number(a.dataset.traceOrder || 0) - Number(b.dataset.traceOrder || 0))
+      const nodes = allTraceNodes
+        .filter((node) => {
+          const r = restingRect(node)
+          return r.bottom > 0 && r.top < vh + 24
+        })
+        .slice(0, 14)
+      const tracedSet = new Set(nodes)
+      // Immediately keep any below-the-fold or capped elements calm/visible without ray clutter
+      allTraceNodes.forEach((node) => {
+        if (!tracedSet.has(node)) node.classList.add("is-traced")
+      })
       const rule = nodes.find((node) => node.classList.contains("pillar-page-rule"))
       nodes.forEach((node, index) => {
-        const delay = index * 70
-        const revealAt = DRAW_AT + delay + DRAW_MS * 0.85
+        const delay = index * 55
+        const revealAt = DRAW_AT + delay + DRAW_MS * 0.8
         if (node === rule) {
           const rect = restingRect(node)
           const y = rect.top + rect.height / 2

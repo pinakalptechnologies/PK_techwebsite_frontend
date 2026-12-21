@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type MouseEvent } from "react"
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
+import { ClientQuotesSection } from "@/components/site/ClientQuotesSection"
 import { ClientTileCanvas } from "@/components/site/ClientTileCanvas"
 import { ScrollGradientReveal } from "@/components/ui/scroll-gradient-reveal"
 import { WarpCarousel, type WarpCard } from "@/components/ui/warp-carousel"
 import { WebGLShader, type RibbonFocus } from "@/components/ui/web-gl-shader"
 import { SeoHead } from "@/components/site/SeoHead"
-import { ServicesDial } from "@/components/site/ServicesDial"
 import { PILLAR_FLIGHT_CANCEL_EVENT, PILLAR_FLIGHT_EVENT, PILLAR_PAGES, type PillarFlightDetail, type PillarPageId } from "@/content/pillarPages"
 import {
   CLIENT_LOGOS,
@@ -111,7 +111,7 @@ const WARP_PROJECT_CARDS: WarpCard[] = [
   },
 ]
 
-type RollEntry = { key: string; label: string; isClient: boolean }
+type RollEntry = { key: string; label: string; isClient: boolean; glowColor?: string }
 
 const DEFAULT_CLIENT_ROLL: RollEntry = {
   key: "default",
@@ -198,149 +198,6 @@ export function LandingPage() {
     return () => window.removeEventListener(PILLAR_FLIGHT_CANCEL_EVENT, clear)
   }, [])
 
-  // Local weighted magnetic pull per hero pillar (only reacts within local proximity; capped <= 9px)
-  useEffect(() => {
-    if (typeof window === "undefined") return
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    if (reduced || !finePointer) return
-
-    const hero = heroSectionRef.current
-    const title = heroTitleRef.current
-    if (!hero || !title) return
-
-    const words = Array.from(title.querySelectorAll<HTMLElement>(".hero-pillar-magnet"))
-    if (words.length === 0) return
-
-    type Box = { left: number; top: number; right: number; bottom: number; cx: number; cy: number }
-    const boxes: Box[] = words.map(() => ({ left: 0, top: 0, right: 0, bottom: 0, cx: 0, cy: 0 }))
-
-    const refreshBoxes = () => {
-      words.forEach((el, i) => {
-        const tx = parseFloat(el.style.getPropertyValue("--mag-x") || "0") || 0
-        const ty = parseFloat(el.style.getPropertyValue("--mag-y") || "0") || 0
-        const r = el.getBoundingClientRect()
-        const left = r.left - tx
-        const top = r.top - ty
-        const right = r.right - tx
-        const bottom = r.bottom - ty
-        boxes[i] = { left, top, right, bottom, cx: (left + right) / 2, cy: (top + bottom) / 2 }
-      })
-    }
-
-    refreshBoxes()
-
-    const cur = words.map(() => ({ x: 0, y: 0, vx: 0, vy: 0 }))
-    const tgt = words.map(() => ({ x: 0, y: 0 }))
-    const LOCAL_RADIUS = 140
-    const MAX_X = 9
-    const MAX_Y = 8
-    const STIFFNESS = 140
-    const DAMPING = 22
-    let raf = 0
-    let lastNow = performance.now()
-
-    const clamp = (val: number, limit: number) => Math.max(-limit, Math.min(limit, val))
-
-    const tick = () => {
-      raf = 0
-      const now = performance.now()
-      const dt = Math.min(0.04, Math.max(0.004, (now - lastNow) / 1000))
-      lastNow = now
-      let moving = false
-
-      words.forEach((el, i) => {
-        const s = cur[i]
-        const t = tgt[i]
-        const ax = (t.x - s.x) * STIFFNESS - s.vx * DAMPING
-        const ay = (t.y - s.y) * STIFFNESS - s.vy * DAMPING
-        s.vx += ax * dt
-        s.vy += ay * dt
-        s.x += s.vx * dt
-        s.y += s.vy * dt
-
-        if (
-          Math.abs(t.x - s.x) < 0.04 &&
-          Math.abs(t.y - s.y) < 0.04 &&
-          Math.abs(s.vx) < 0.05 &&
-          Math.abs(s.vy) < 0.05
-        ) {
-          s.x = t.x
-          s.y = t.y
-          s.vx = 0
-          s.vy = 0
-        } else {
-          moving = true
-        }
-
-        el.style.setProperty("--mag-x", `${s.x.toFixed(2)}px`)
-        el.style.setProperty("--mag-y", `${s.y.toFixed(2)}px`)
-      })
-
-      if (moving) {
-        raf = requestAnimationFrame(tick)
-      }
-    }
-
-    const kick = () => {
-      if (!raf) {
-        lastNow = performance.now()
-        raf = requestAnimationFrame(tick)
-      }
-    }
-
-    const onPointerEnter = () => {
-      refreshBoxes()
-    }
-
-    const onPointerMove = (event: PointerEvent) => {
-      const mx = event.clientX
-      const my = event.clientY
-      words.forEach((_, i) => {
-        const b = boxes[i]
-        const edgeDx = Math.max(b.left - mx, 0, mx - b.right)
-        const edgeDy = Math.max(b.top - my, 0, my - b.bottom)
-        const edgeDist = Math.hypot(edgeDx, edgeDy)
-
-        if (edgeDist >= LOCAL_RADIUS) {
-          tgt[i].x = 0
-          tgt[i].y = 0
-          return
-        }
-
-        const proximity = Math.pow(1 - edgeDist / LOCAL_RADIUS, 1.35)
-        const dx = mx - b.cx
-        const dy = my - b.cy
-        const dist = Math.hypot(dx, dy) + 90
-        tgt[i].x = clamp((dx / dist) * 14 * proximity, MAX_X)
-        tgt[i].y = clamp((dy / dist) * 12 * proximity, MAX_Y)
-      })
-      kick()
-    }
-
-    const onPointerLeave = () => {
-      words.forEach((_, i) => {
-        tgt[i].x = 0
-        tgt[i].y = 0
-      })
-      kick()
-    }
-
-    hero.addEventListener("pointerenter", onPointerEnter, { passive: true })
-    hero.addEventListener("pointermove", onPointerMove, { passive: true })
-    hero.addEventListener("pointerleave", onPointerLeave, { passive: true })
-    window.addEventListener("resize", refreshBoxes, { passive: true })
-    window.addEventListener("scroll", refreshBoxes, { passive: true })
-    return () => {
-      if (raf) cancelAnimationFrame(raf)
-      hero.removeEventListener("pointerenter", onPointerEnter)
-      hero.removeEventListener("pointermove", onPointerMove)
-      hero.removeEventListener("pointerleave", onPointerLeave)
-      window.removeEventListener("resize", refreshBoxes)
-      window.removeEventListener("scroll", refreshBoxes)
-    }
-  }, [])
-
   const activeClient = CLIENT_LOGOS.find((c) => c.id === hoveredClientId) ?? null
   const activeProject = FEATURED_PROJECTS[featuredIndex] ?? FEATURED_PROJECTS[0]
   const stepFeatured = (delta: number) => {
@@ -349,7 +206,12 @@ export function LandingPage() {
 
   useEffect(() => {
     const next: RollEntry = activeClient
-      ? { key: activeClient.id, label: activeClient.name, isClient: true }
+      ? {
+          key: activeClient.id,
+          label: activeClient.name,
+          isClient: true,
+          glowColor: activeClient.glowColor,
+        }
       : DEFAULT_CLIENT_ROLL
 
     setRollState((prev) => {
@@ -376,7 +238,7 @@ export function LandingPage() {
         rollTimerRef.current = null
       }
     }
-  }, [activeClient?.id, activeClient?.name, reduceMotion])
+  }, [activeClient?.id, activeClient?.name, activeClient?.glowColor, reduceMotion])
 
   return (
     <>
@@ -413,6 +275,7 @@ export function LandingPage() {
                       ]
                         .filter(Boolean)
                         .join(" ")
+                      const word = p.label.endsWith(".") ? p.label.slice(0, -1) : p.label
                       return (
                         <Link
                           key={p.id}
@@ -424,7 +287,8 @@ export function LandingPage() {
                           onBlur={() => setHoveredPillar(null)}
                           onClick={(event) => handlePillarClick(event, p.id, p.to)}
                         >
-                          <span className="hero-pillar-magnet">{p.label}</span>
+                          <span>{word}</span>
+                          <span data-pillar-dot={p.id}>.</span>
                         </Link>
                       )
                     })}
@@ -442,6 +306,7 @@ export function LandingPage() {
                       ]
                         .filter(Boolean)
                         .join(" ")
+                      const word = p.label.endsWith(".") ? p.label.slice(0, -1) : p.label
                       return (
                         <Link
                           key={p.id}
@@ -453,7 +318,8 @@ export function LandingPage() {
                           onBlur={() => setHoveredPillar(null)}
                           onClick={(event) => handlePillarClick(event, p.id, p.to)}
                         >
-                          <span className="hero-pillar-magnet">{p.label}</span>
+                          <span>{word}</span>
+                          <span data-pillar-dot={p.id}>.</span>
                         </Link>
                       )
                     })}
@@ -491,23 +357,27 @@ export function LandingPage() {
                     {rollState.outgoing ? (
                       <span
                         key={`out-${rollState.seq}`}
-                        className="clients-roll-item is-rolling-out"
+                        className={`clients-roll-item is-rolling-out${rollState.outgoing.glowColor ? " is-colored" : ""}`}
+                        style={
+                          rollState.outgoing.glowColor
+                            ? ({ "--client-glow": rollState.outgoing.glowColor } as React.CSSProperties)
+                            : undefined
+                        }
                         aria-hidden="true"
                       >
                         <em>{rollState.outgoing.label}</em>
-                        {rollState.outgoing.isClient ? (
-                          <ArrowUpRight size={28} strokeWidth={1.9} aria-hidden="true" />
-                        ) : null}
                       </span>
                     ) : null}
                     <span
                       key={`in-${rollState.seq}`}
-                      className={`clients-roll-item${rollState.outgoing ? " is-rolling-in" : ""}`}
+                      className={`clients-roll-item${rollState.outgoing ? " is-rolling-in" : ""}${rollState.current.glowColor ? " is-colored" : ""}`}
+                      style={
+                        rollState.current.glowColor
+                          ? ({ "--client-glow": rollState.current.glowColor } as React.CSSProperties)
+                          : undefined
+                      }
                     >
                       <em>{rollState.current.label}</em>
-                      {rollState.current.isClient ? (
-                        <ArrowUpRight size={28} strokeWidth={1.9} aria-hidden="true" />
-                      ) : null}
                     </span>
                   </span>
                 </p>
@@ -531,19 +401,46 @@ export function LandingPage() {
                       <li
                         key={slot.id}
                         className={cls}
+                        style={
+                          slot.glowColor
+                            ? ({ "--client-glow": slot.glowColor } as React.CSSProperties)
+                            : undefined
+                        }
                         data-sgr-stagger={staggerStep}
                         tabIndex={0}
+                        aria-label={slot.name}
                         onMouseEnter={() => setHoveredClientId(slot.id)}
                         onFocus={() => setHoveredClientId(slot.id)}
                         onBlur={() => setHoveredClientId(null)}
                       >
-                        {isHov ? <ClientTileCanvas active={true} /> : null}
+                        {isHov ? (
+                          <ClientTileCanvas
+                            active={true}
+                            color={slot.glowColor}
+                            logoSrc={slot.logoSrc}
+                            maskShape={slot.maskShape}
+                          />
+                        ) : null}
                         <div className="client-cell-content">
-                          <LogoMark shape={slot.shape} />
-                          <div className="client-cell-text">
-                            <span className="client-label">{slot.label}</span>
-                            <span className="client-sector mono-tag">{slot.sector}</span>
-                          </div>
+                          {slot.logoSrc ? (
+                            <img
+                              src={slot.logoSrc}
+                              alt={slot.name}
+                              className="client-logo-img"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            <>
+                              <LogoMark shape={slot.shape} />
+                              <div className="client-cell-text">
+                                <span className="client-label">{slot.label}</span>
+                                {slot.sector ? (
+                                  <span className="client-sector mono-tag">{slot.sector}</span>
+                                ) : null}
+                              </div>
+                            </>
+                          )}
                         </div>
                       </li>
                     )
@@ -599,11 +496,11 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 4. Pinned 13-Services Scroll Wheel (minimal 50% dial on /, zero jargon) */}
-        <ServicesDial
-          viewMode="executive"
-          variant="minimal"
-          suppressMorph={true}
+        {/* 4. 3D Testimonials Marquee (same shared component & CSS as /about, one-time blur-in reveal) */}
+        <ClientQuotesSection
+          id="landing-quotes"
+          className="landing-testimonials-section"
+          blurInOnce
         />
 
         {/* 5. Combined Impact CTA + Founder FAQ (img 6 + img 7) */}

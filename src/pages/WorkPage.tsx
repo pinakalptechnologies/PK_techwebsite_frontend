@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 
 import { SeoHead } from "@/components/site/SeoHead"
-import { SITE_URL, caseStudies, type ViewMode } from "@/content/site"
+import { SITE_URL, TESTIMONIALS, caseStudies, type ViewMode } from "@/content/site"
 
 function wrapLines(text: string, maxChars = 24): string[] {
   const words = text.split(/\s+/).filter(Boolean)
@@ -86,6 +86,7 @@ export function WorkPage() {
         {caseStudies.map((study) => {
           const layers =
             viewMode === "executive" ? study.executiveArchitecture : study.technicalArchitecture
+          const matchingQuote = TESTIMONIALS.find((item) => item.projectId === study.id)
           return (
             <article key={study.id} id={study.id} className="showcase obsidian-surface">
               {study.id === "ai-guardrails-ops" ? <span id="ai-agents" className="sr-only" aria-hidden="true" /> : null}
@@ -167,6 +168,17 @@ export function WorkPage() {
               <h3>{viewMode === "executive" ? "Business outcome" : "Technical execution"}</h3>
               <p className="outcome">{study.headlineMetric}</p>
               <p>{viewMode === "executive" ? study.executiveOutcome : study.technicalOutcome}</p>
+              {matchingQuote ? (
+                <blockquote className="work-testimonial">
+                  <p className="work-testimonial-quote">&ldquo;{matchingQuote.quote}&rdquo;</p>
+                  <footer className="work-testimonial-meta">
+                    <span className="work-testimonial-author">{matchingQuote.authorName}</span>
+                    <span className="mono-tag">
+                      {matchingQuote.role} · {matchingQuote.company}
+                    </span>
+                  </footer>
+                </blockquote>
+              ) : null}
               <div className="service-actions" style={{ marginLeft: 0, marginBottom: 0 }}>
                 <Link className="service-request" to={`/request?service=${encodeURIComponent(study.title)}`}>
                   Scope a similar build
@@ -175,6 +187,28 @@ export function WorkPage() {
             </article>
           )
         })}
+
+        <article id="elfoxis" className="showcase obsidian-surface work-anchor-card">
+          <p className="mono-tag">Featured Project 02 · Website</p>
+          <h2>Elfoxis</h2>
+          <p>Custom web platform engineered for Elfoxis.</p>
+          <div className="service-actions" style={{ marginLeft: 0, marginBottom: 0 }}>
+            <Link className="service-request" to="/request?service=Elfoxis%20Website">
+              Scope a similar build
+            </Link>
+          </div>
+        </article>
+
+        <article id="vedrise-crm" className="showcase obsidian-surface work-anchor-card">
+          <p className="mono-tag">Featured Project 03 · CRM</p>
+          <h2>Vedrise CRM</h2>
+          <p>Custom CRM system engineered for Vedrise Ventures.</p>
+          <div className="service-actions" style={{ marginLeft: 0, marginBottom: 0 }}>
+            <Link className="service-request" to="/request?service=Vedrise%20CRM">
+              Scope a similar build
+            </Link>
+          </div>
+        </article>
       </main>
     </>
   )

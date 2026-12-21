@@ -2,35 +2,41 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowUpRight, Search } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
-import { domains } from "@/content/site"
+import { domains, pillarPathForSlug, serviceSlug } from "@/content/site"
 
 type SearchEntry = {
   kind: "Domain" | "Service"
   title: string
   subtitle: string
+  targetPath: string
   domainId: string
   domainName: string
   badge: string
 }
 
-const searchIndex: SearchEntry[] = domains.flatMap((domain) => [
-  {
-    kind: "Domain",
-    title: domain.name,
-    subtitle: `${domain.pillar} · ${domain.services.length} services`,
-    domainId: domain.id,
-    domainName: domain.name,
-    badge: `${domain.services.length} services`,
-  },
-  ...domain.services.map((service) => ({
-    kind: "Service" as const,
-    title: service.name,
-    subtitle: `${domain.name} — ${service.detail}`,
-    domainId: domain.id,
-    domainName: domain.name,
-    badge: domain.shortTitle,
-  })),
-])
+const searchIndex: SearchEntry[] = domains.flatMap((domain) => {
+  const pillarPath = pillarPathForSlug(domain.pillarSlug)
+  return [
+    {
+      kind: "Domain",
+      title: domain.name,
+      subtitle: `${domain.pillar} · ${domain.services.length} services`,
+      targetPath: `${pillarPath}#${domain.id}`,
+      domainId: domain.id,
+      domainName: domain.name,
+      badge: `${domain.services.length} services`,
+    },
+    ...domain.services.map((service) => ({
+      kind: "Service" as const,
+      title: service.name,
+      subtitle: `${domain.name} — ${service.detail}`,
+      targetPath: `${pillarPath}#${serviceSlug(service.name)}`,
+      domainId: domain.id,
+      domainName: domain.name,
+      badge: domain.shortTitle,
+    })),
+  ]
+})
 
 function computePanelOriginOffset(): { dx: number; dy: number } {
   if (typeof window === "undefined") return { dx: 260, dy: -180 }
@@ -112,7 +118,7 @@ export function CommandPalette() {
 
   function selectEntry(entry: SearchEntry) {
     closePalette()
-    navigate(`/services?q=${encodeURIComponent(entry.title)}#${entry.domainId}`)
+    navigate(entry.targetPath)
   }
 
   if (!open) return null

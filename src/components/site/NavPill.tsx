@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ArrowLeft, ArrowUpRight, Plus, Search, X } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 
-import { domains, executivePillars } from "@/content/site"
+import { domains, executivePillars, pillarPathForSlug } from "@/content/site"
 
 type MegaMenuKey = "portfolio" | "services" | "technologies"
 
@@ -25,17 +25,17 @@ const TECH_CATEGORIES: ReadonlyArray<{
 }> = [
   {
     title: "FRONTEND",
-    to: "/services#web-platforms-comms",
+    to: "/security#web-platforms-comms",
     items: ["React", "Next.js", "TypeScript", "Tailwind CSS", "Vite", "Three.js / WebGL"],
   },
   {
     title: "BACKEND",
-    to: "/services#apis-automation",
+    to: "/data#apis-automation",
     items: ["Python", "FastAPI", "Django", "Node.js", "REST & GraphQL APIs", "WebSockets"],
   },
   {
     title: "AI & VISION",
-    to: "/services#ai-llm-agents",
+    to: "/ai#ai-llm-agents",
     items: [
       "LLM Orchestration",
       "Private RAG",
@@ -47,7 +47,7 @@ const TECH_CATEGORIES: ReadonlyArray<{
   },
   {
     title: "DATA & SCRAPING",
-    to: "/services#scrapers-extraction",
+    to: "/data#scrapers-extraction",
     items: [
       "PostgreSQL",
       "Redis",
@@ -59,7 +59,7 @@ const TECH_CATEGORIES: ReadonlyArray<{
   },
   {
     title: "CLOUD & DEVOPS",
-    to: "/services#cloud-devops-networking",
+    to: "/security#cloud-devops-networking",
     items: [
       "Docker",
       "Kubernetes",
@@ -71,7 +71,7 @@ const TECH_CATEGORIES: ReadonlyArray<{
   },
   {
     title: "SECURITY & WEB3",
-    to: "/services#security-ai-defense",
+    to: "/security#security-ai-defense",
     items: [
       "WAF & DDoS Mitigation",
       "Zero-Trust IAM & RBAC",
@@ -258,10 +258,11 @@ export function NavPill() {
           <div className="nav-mega-cols is-services-4col">
             {executivePillars.map((pillar) => {
               const pillarDomains = domains.filter((d) => d.pillarSlug === pillar.slug)
+              const pillarPath = pillarPathForSlug(pillar.slug)
               return (
                 <div key={pillar.slug} className="nav-mega-group">
                   <Link
-                    to={`/services#${pillar.slug}`}
+                    to={pillarPath}
                     className="nav-mega-cat"
                     onClick={closeMenus}
                   >
@@ -270,7 +271,7 @@ export function NavPill() {
                   <ul>
                     {pillarDomains.map((dom) => (
                       <li key={dom.id}>
-                        <Link to={`/services#${dom.id}`} onClick={closeMenus}>
+                        <Link to={`${pillarPath}#${dom.id}`} onClick={closeMenus}>
                           <span className="nav-mega-bullet" aria-hidden="true" />
                           <span>{dom.shortTitle}</span>
                         </Link>
@@ -430,7 +431,7 @@ export function NavPill() {
           <Link to="/services" onClick={closeMenus}>
             Services (4 Pillars)
           </Link>
-          <Link to="/services#cloud-devops-networking" onClick={closeMenus}>
+          <Link to="/security#cloud-devops-networking" onClick={closeMenus}>
             Technologies
           </Link>
           <Link to="/about" onClick={closeMenus}>
