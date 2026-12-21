@@ -6,22 +6,8 @@ import { PillarTransitionOverlay } from "@/components/site/PillarTransitionOverl
 import { PILLAR_FLIGHT_EVENT, type PillarFlightDetail } from "@/content/pillarThemes"
 import { prefetchTechHome } from "@/pages/techHome"
 import { HomeModeSwitch } from "@/components/site/HomeModeSwitch"
-import { Loader } from "@/components/site/Loader"
 import { NavPill } from "@/components/site/NavPill"
 import { SiteFooter } from "@/components/site/SiteFooter"
-
-const STORAGE_KEY = "pinakalp.loaded"
-const HOLD_MS = 1100
-
-function shouldSkipIntro(): boolean {
-  if (typeof window === "undefined") return true
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true
-  try {
-    return window.sessionStorage.getItem(STORAGE_KEY) === "1"
-  } catch {
-    return true
-  }
-}
 
 function EdgeFlareVeil() {
   const [visible, setVisible] = useState(false)
@@ -56,10 +42,6 @@ function EdgeFlareVeil() {
 export function SiteShell({ children }: { children: ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const [skip] = useState(shouldSkipIntro)
-  const [progress, setProgress] = useState(skip ? 100 : 0)
-  const [ready, setReady] = useState(skip)
-  const [visible, setVisible] = useState(!skip)
   const [morphPhase, setMorphPhase] = useState<"idle" | "out" | "in">("idle")
   const [flight, setFlight] = useState<PillarFlightDetail | null>(null)
   const morphTimerOutRef = useRef<number | null>(null)
@@ -72,55 +54,21 @@ export function SiteShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return
     void prefetchTechHome()
-    if (skip) {
-      try {
-        window.sessionStorage.setItem(STORAGE_KEY, "1")
-      } catch {
-        // Ignore storage restriction
-      }
-      return
+
+    // Enable SVG url(#lg-distortion) backdrop-filter only on Chromium/non-Safari engines
+    // so Lightning CSS never overwrites Safari's blur-only -webkit-backdrop-filter fallback.
+    const ua = navigator.userAgent
+    const isAppleWebKitOnly =
+      (/Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/i.test(ua)) ||
+      /iPad|iPhone|iPod/i.test(ua)
+    if (
+      !isAppleWebKitOnly &&
+      typeof CSS !== "undefined" &&
+      CSS.supports("backdrop-filter", "url(#lg-distortion)")
+    ) {
+      document.documentElement.classList.add("supports-svg-backdrop")
     }
-
-    let frame = 0
-    let loaded = document.readyState === "complete"
-    const started = performance.now()
-
-    function onLoad() {
-      loaded = true
-    }
-
-    window.addEventListener("load", onLoad)
-
-    function tick(now: number) {
-      const elapsed = now - started
-      const cap = loaded && elapsed >= HOLD_MS ? 100 : 92
-      const next = Math.min(cap, (elapsed / HOLD_MS) * 100)
-      setProgress(next)
-      if (next >= 100) {
-        try {
-          window.sessionStorage.setItem(STORAGE_KEY, "1")
-        } catch {
-          // Ignore storage restriction
-        }
-        setReady(true)
-        return
-      }
-      frame = requestAnimationFrame(tick)
-    }
-
-    frame = requestAnimationFrame(tick)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener("load", onLoad)
-    }
-  }, [skip])
-
-  useEffect(() => {
-    if (typeof window === "undefined") return
-    if (!ready || skip) return
-    const timer = window.setTimeout(() => setVisible(false), 460)
-    return () => window.clearTimeout(timer)
-  }, [ready, skip])
+  }, [])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -248,11 +196,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
     setFlight(null)
   }, [flight, location.pathname])
 
-  const classes = ["site"]
-  if (ready) classes.push("site-ready")
-
   return (
-    <div className={classes.join(" ")}>
+    <div className="site site-ready">
       <svg
         aria-hidden="true"
         width="0"
@@ -300,7 +245,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
       {location.pathname === "/inbox" ? null : <EdgeFlareVeil />}
       <HomeModeSwitch />
       <CommandPalette />
-      {visible ? <Loader progress={progress} leaving={ready} /> : null}
       {flight ? <PillarTransitionOverlay detail={flight} onFinish={() => setFlight(null)} /> : null}
     </div>
   )

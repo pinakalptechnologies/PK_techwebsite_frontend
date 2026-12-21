@@ -1093,6 +1093,10 @@ export function WarpCarousel({
       if (gls) uploadCards(gls, cardCanvases);
     };
 
+    const fonts = (document as unknown as { fonts?: FontFaceSet }).fonts;
+    let fontsReady = !fonts?.ready;
+    let fontTimer: number | null = null;
+
     let W = 0;
     let H = 0;
     let unit = 1;
@@ -1104,6 +1108,7 @@ export function WarpCarousel({
       if (canvas.width !== W) canvas.width = W;
       if (canvas.height !== H) canvas.height = H;
       unit = Math.min(W / 720, H / 440);
+      if (!fontsReady) return;
       const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
       if (want !== texW) paintAll(want);
     };
@@ -1176,7 +1181,7 @@ export function WarpCarousel({
     };
 
     const draw = (now: number) => {
-      if (disposed) return;
+      if (disposed || !fontsReady) return;
       const { P, Pb, mix } = progressAt(now);
       const setA = poseSet(P);
       if (gls) {
@@ -1290,20 +1295,38 @@ export function WarpCarousel({
     canvas.addEventListener("webglcontextlost", onLost);
     canvas.addEventListener("webglcontextrestored", onRestored);
 
-    const fonts = (document as unknown as { fonts?: FontFaceSet }).fonts;
     const repaint = () => {
-      if (disposed) return;
+      if (disposed || !fontsReady) return;
+      texW = 0;
+      resize();
+      draw(performance.now() / 1000);
+    };
+    const markFontsReady = () => {
+      if (disposed || fontsReady) return;
+      fontsReady = true;
+      if (fontTimer !== null) {
+        window.clearTimeout(fontTimer);
+        fontTimer = null;
+      }
       texW = 0;
       resize();
       draw(performance.now() / 1000);
     };
     fonts?.addEventListener?.("loadingdone", repaint);
 
-    draw(t0);
-    kick();
+    if (!fontsReady && fonts?.ready) {
+      const timeoutPromise = new Promise<void>((resolve) => {
+        fontTimer = window.setTimeout(resolve, 800);
+      });
+      void Promise.race([fonts.ready, timeoutPromise]).then(markFontsReady);
+    } else {
+      draw(t0);
+      kick();
+    }
     return () => {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
+      if (fontTimer !== null) window.clearTimeout(fontTimer);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);

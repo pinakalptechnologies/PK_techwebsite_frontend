@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
-import { domains, type ViewMode } from "@/content/site"
+import { domains, pillarPathForSlug, type ViewMode } from "@/content/site"
 
 const ORBIT_OFFSETS = [-3, -2, -1, 0, 1, 2, 3]
 const MORPH_OFFSETS = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
@@ -22,12 +22,10 @@ function mod(n: number, m: number): number {
 export function ServicesDial({
   viewMode,
   variant = "detailed",
-  onOpenDomain,
   suppressMorph = false,
 }: {
   viewMode: ViewMode
   variant?: "minimal" | "detailed"
-  onOpenDomain?: (domainId: string) => void
   suppressMorph?: boolean
 }) {
   const navigate = useNavigate()
@@ -49,6 +47,7 @@ export function ServicesDial({
   const total = domains.length
   const activeIdx = mod(Math.round(renderSlot), total)
   const activeDomain = domains[activeIdx]
+  const activeDomainHref = `${pillarPathForSlug(activeDomain.pillarSlug)}#${activeDomain.id}`
 
   useEffect(() => {
     setArrowWave(false)
@@ -273,8 +272,7 @@ export function ServicesDial({
                     rotateBy(-1)
                   } else if (event.key === "Enter") {
                     event.preventDefault()
-                    if (onOpenDomain) onOpenDomain(activeDomain.id)
-                    else navigate(`/services#${activeDomain.id}`)
+                    navigate(activeDomainHref)
                   }
                 }}
               >
@@ -335,8 +333,7 @@ export function ServicesDial({
                             return
                           }
                           if (isCenter) {
-                            if (onOpenDomain) onOpenDomain(domain.id)
-                            else navigate(`/services#${domain.id}`)
+                            navigate(`${pillarPathForSlug(domain.pillarSlug)}#${domain.id}`)
                           } else {
                             snapToSlot(slot)
                           }
@@ -383,7 +380,7 @@ export function ServicesDial({
                   <p className="dial-detail-desc">{activeDomain.plainSummary}</p>
 
                   <div className="dial-actions-minimal">
-                    <Link className="twin-pill" to={`/services#${activeDomain.id}`}>
+                    <Link className="twin-pill" to={activeDomainHref}>
                       <span className="twin-pill-label">Explore</span>
                       <span className="twin-pill-circle dial-minimal-arrow" aria-hidden="true">
                         <ArrowUpRight size={15} />
@@ -405,25 +402,12 @@ export function ServicesDial({
                   </p>
 
                   <div className="dial-actions">
-                    {onOpenDomain ? (
-                      <button
-                        type="button"
-                        className="dial-window-cta dial-window-btn"
-                        onClick={() => onOpenDomain(activeDomain.id)}
-                      >
-                        <span className="dial-window-label">OPEN SERVICES</span>
-                        <span className="dial-window-circle" aria-hidden="true">
-                          <ArrowUpRight size={15} />
-                        </span>
-                      </button>
-                    ) : (
-                      <Link className="dial-window-cta" to={`/services#${activeDomain.id}`}>
-                        <span className="dial-window-label">OPEN SERVICES</span>
-                        <span className="dial-window-circle" aria-hidden="true">
-                          <ArrowUpRight size={15} />
-                        </span>
-                      </Link>
-                    )}
+                    <Link className="dial-window-cta" to={activeDomainHref}>
+                      <span className="dial-window-label">OPEN SERVICES</span>
+                      <span className="dial-window-circle" aria-hidden="true">
+                        <ArrowUpRight size={15} />
+                      </span>
+                    </Link>
                     <Link
                       className="dial-scope-link"
                       to={`/request?service=${encodeURIComponent(activeDomain.name)}`}
