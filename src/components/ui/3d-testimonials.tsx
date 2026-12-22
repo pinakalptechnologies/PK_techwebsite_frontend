@@ -142,6 +142,23 @@ export function TestimonialsMarquee3D({
   items: Testimonial[]
   isPlaceholder?: boolean
 }) {
+  const stageRef = React.useRef<HTMLDivElement>(null)
+  const [inView, setInView] = React.useState(false)
+
+  React.useEffect(() => {
+    const el = stageRef.current
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
+      { rootMargin: "200px 0px" },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   if (items.length === 0) return null
 
   const columns: ReadonlyArray<{
@@ -159,7 +176,11 @@ export function TestimonialsMarquee3D({
   ]
 
   return (
-    <div className="pk-marquee-stage" aria-label="Client testimonials showcase">
+    <div
+      ref={stageRef}
+      className={cn("pk-marquee-stage", !inView && "is-paused")}
+      aria-label="Client testimonials showcase"
+    >
       <div className="pk-marquee-plane">
         {columns.map((col) => {
           const ordered = rotate(items, col.offset)

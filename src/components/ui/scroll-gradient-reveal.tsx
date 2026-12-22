@@ -283,9 +283,20 @@ export function ScrollGradientReveal({
         track.dataset.sgrCovered = covered
       }
 
+      // Hide SVG blur/turbulence/backdrop-filter layers while parked at the Hero top.
+      const idle = clamped <= 0.001 ? "true" : "false"
+      if (track.dataset.sgrIdle !== idle) {
+        track.dataset.sgrIdle = idle
+      }
+
       if (Math.abs(shiftY - lastShiftY) > 0.05) {
         shiftEl.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`
         lastShiftY = shiftY
+      }
+
+      if (clamped <= 0.001) {
+        lastDrawProgress = clamped
+        return
       }
 
       if (Math.abs(clamped - lastDrawProgress) < 0.0005) return
@@ -473,6 +484,7 @@ export function ScrollGradientReveal({
       if (staggerId) cancelAnimationFrame(staggerId)
       delete afterEl.dataset.sgrTransitioning
       delete track.dataset.sgrCovered
+      delete track.dataset.sgrIdle
       afterEl.style.removeProperty("pointer-events")
       clearStagger()
       observer.disconnect()

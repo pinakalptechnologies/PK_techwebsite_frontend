@@ -30,7 +30,6 @@ uniform float xScale;
 uniform float yScale;
 uniform float distortion;
 uniform vec3 gain;
-uniform float reveal;
 out vec4 fragColor;
 
 void main() {
@@ -46,16 +45,37 @@ void main() {
   float g = 0.05 / abs(p.y + sin((gx + time) * xScale) * yScale);
   float b = 0.05 / abs(p.y + sin((bx + time) * xScale) * yScale);
 
-  float edge = mix(-0.18, 1.18, reveal);
-  float sweepMask = 1.0 - smoothstep(edge - 0.16, edge + 0.04, gl_FragCoord.x / resolution.x);
-  fragColor = vec4(r * gain.r, g * gain.g, b * gain.b, 1.0) * sweepMask;
+  fragColor = vec4(r * gain.r, g * gain.g, b * gain.b, 1.0);
 }
 `
 
 let ribbonSweep = 1.0
+let activeCanvas: HTMLCanvasElement | null = null
+
+function applySweepMask(canvas: HTMLCanvasElement | null, value: number) {
+  if (!canvas) return
+  if (value >= 0.999) {
+    canvas.style.removeProperty("mask-image")
+    canvas.style.removeProperty("-webkit-mask-image")
+    return
+  }
+  const edgePct = (-0.18 + 1.36 * value) * 100
+  const mask = `linear-gradient(to right, #000 ${(edgePct - 16).toFixed(2)}%, transparent ${(edgePct + 4).toFixed(2)}%)`
+  canvas.style.maskImage = mask
+  canvas.style.setProperty("-webkit-mask-image", mask)
+}
 
 export function setRibbonSweep(value: number) {
   ribbonSweep = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1))
+  applySweepMask(activeCanvas, ribbonSweep)
+}
+
+function getMaxDpr(): number {
+  if (typeof navigator === "undefined") return MAX_DPR
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  const lowCores = typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency <= 4
+  const lowMem = typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4
+  return lowCores || lowMem ? 1 : MAX_DPR
 }
 
 function clamp01(value: number) {
@@ -95,6 +115,8 @@ export function WebGLShader({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+    activeCanvas = canvas
+    applySweepMask(canvas, ribbonSweep)
 
     const gl = canvas.getContext("webgl2", {
       alpha: false,
@@ -103,7 +125,11 @@ export function WebGLShader({
       stencil: false,
       powerPreference: "default",
     })
-    if (!gl) return
+    if (!gl) {
+      return () => {
+        if (activeCanvas === canvas) activeCanvas = null
+      }
+    }
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER)
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER)
@@ -148,11 +174,11 @@ export function WebGLShader({
     const locYScale = gl.getUniformLocation(program, "yScale")
     const locDistortion = gl.getUniformLocation(program, "distortion")
     const locGain = gl.getUniformLocation(program, "gain")
-    const locReveal = gl.getUniformLocation(program, "reveal")
     gl.uniform1f(locXScale, 1.0)
     gl.uniform1f(locYScale, 0.5)
-    gl.uniform1f(locReveal, 1.0)
     gl.clearColor(0, 0, 0, 1)
+
+    const maxDpr = getMaxDpr()
 
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
     let reduced = reducedQuery.matches
@@ -174,7 +200,7 @@ export function WebGLShader({
     let lost = false
 
     const handleResize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
       const parent = canvas.parentElement
       const cssW = parent?.clientWidth || window.innerWidth
       const cssH = parent?.clientHeight || window.innerHeight
@@ -229,7 +255,6 @@ export function WebGLShader({
       gl.uniform1f(locTime, time)
       gl.uniform1f(locDistortion, dist)
       gl.uniform3f(locGain, gain[0], gain[1], gain[2])
-      gl.uniform1f(locReveal, ribbonSweep)
       gl.drawArrays(gl.TRIANGLES, 0, 6)
     }
 
@@ -305,6 +330,7 @@ export function WebGLShader({
 
     return () => {
       disposed = true
+      if (activeCanvas === canvas) activeCanvas = null
       if (raf) cancelAnimationFrame(raf)
       observer?.disconnect()
       coveredObserver?.disconnect()

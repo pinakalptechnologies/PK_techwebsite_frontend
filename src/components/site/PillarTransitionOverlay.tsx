@@ -11,8 +11,9 @@ import {
 } from "@/content/pillarThemes"
 
 const FLIGHT_MS = 1150
-const SWEEP_MS = 480
+const SWEEP_MS = 560
 const EXIT_MS = 220
+const MAX_FRAME_DELTA_MS = 48
 const FADE_IN_MS = 280
 const BLUR_MS = 960
 const DRAW_AT = FLIGHT_MS + 90
@@ -348,30 +349,40 @@ export function PillarTransitionOverlay({
           setRibbonSweep(0)
           site?.classList.add("is-pillar-returning")
           site?.classList.remove("is-page-exiting")
-          const sweepStart = performance.now()
-          const tickSweep = (now: number) => {
-            if (cancelled) return
-            const rawT = Math.min(1, Math.max(0, (now - sweepStart) / SWEEP_MS))
-            setRibbonSweep(easeInOutCubic(rawT))
-            if (rawT < 1) {
+          // Wait two frames so layout, font metrics, and WebGL shader compile finish before the sweep clock starts.
+          frame(() => {
+            frame(() => {
+              let elapsed = 0
+              let lastTick = 0
+              const tickSweep = (now: number) => {
+                if (cancelled) return
+                if (lastTick > 0) {
+                  elapsed += Math.min(MAX_FRAME_DELTA_MS, Math.max(0, now - lastTick))
+                }
+                lastTick = now
+                const rawT = Math.min(1, elapsed / SWEEP_MS)
+                setRibbonSweep(easeInOutCubic(rawT))
+                if (rawT < 1) {
+                  flightRaf = window.requestAnimationFrame(tickSweep)
+                } else {
+                  setRibbonSweep(1)
+                  setHanded(true)
+                  frame(() => {
+                    site?.classList.remove("is-pillar-returning")
+                    site?.classList.add("is-pillar-returning-in")
+                    root.style.overflow = previousOverflow
+                    timers.push(window.setTimeout(() => { if (!cancelled) finish(false) }, FADE_IN_MS + 40))
+                  })
+                }
+              }
               flightRaf = window.requestAnimationFrame(tickSweep)
-            } else {
-              setRibbonSweep(1)
-              setHanded(true)
-              frame(() => {
-                site?.classList.remove("is-pillar-returning")
-                site?.classList.add("is-pillar-returning-in")
-                root.style.overflow = previousOverflow
-                timers.push(window.setTimeout(() => { if (!cancelled) finish(false) }, FADE_IN_MS + 40))
-              })
-            }
-          }
-          flightRaf = window.requestAnimationFrame(tickSweep)
+            })
+          })
         }
         frame(() => startSweep(0))
       })
 
-      timers.push(window.setTimeout(() => { if (!cancelled) finish(false) }, EXIT_MS + SWEEP_MS + 1400))
+      timers.push(window.setTimeout(() => { if (!cancelled) finish(false) }, EXIT_MS + SWEEP_MS + 2200))
 
       return () => {
         cancelled = true
@@ -412,39 +423,46 @@ export function PillarTransitionOverlay({
         const destPt: Pt = { x: dest.left, y: dest.top }
         const [rc1, rc2] = flightControls(destPt, p0)
 
-        frame(() => setGliding(true))
-        const revStart = performance.now()
-        const tickReverse = (now: number) => {
-          if (cancelled) return
-          const rawT = Math.min(1, Math.max(0, (now - revStart) / FLIGHT_MS))
-          const e = easeInOutCubic(rawT)
-          const pt = evalCubic(p0, rc2, rc1, destPt, e)
-          const sc = detail.startScale + (endScale - detail.startScale) * e
-          const nextTransform = `translate3d(${(pt.x - p0.x).toFixed(2)}px, ${(pt.y - p0.y).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`
-          lastTransformRef.current = nextTransform
-          if (wordRef.current) wordRef.current.style.transform = nextTransform
-          setRibbonSweep(e)
+        frame(() => {
+          setGliding(true)
+          let revElapsed = 0
+          let revLastTick = 0
+          const tickReverse = (now: number) => {
+            if (cancelled) return
+            if (revLastTick > 0) {
+              revElapsed += Math.min(MAX_FRAME_DELTA_MS, Math.max(0, now - revLastTick))
+            }
+            revLastTick = now
+            const rawT = Math.min(1, revElapsed / FLIGHT_MS)
+            const e = easeInOutCubic(rawT)
+            const pt = evalCubic(p0, rc2, rc1, destPt, e)
+            const sc = detail.startScale + (endScale - detail.startScale) * e
+            const nextTransform = `translate3d(${(pt.x - p0.x).toFixed(2)}px, ${(pt.y - p0.y).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`
+            lastTransformRef.current = nextTransform
+            if (wordRef.current) wordRef.current.style.transform = nextTransform
+            setRibbonSweep(e)
 
-          if (rawT < 1) {
-            flightRaf = window.requestAnimationFrame(tickReverse)
-          } else {
-            setRibbonSweep(1)
-            heroLink.dataset.returnLanded = "true"
-            heroLink.classList.remove("is-flying")
-            setWordOpacity(0)
-            setHanded(true)
-            frame(() => {
-              site?.classList.remove("is-pillar-returning")
-              site?.classList.add("is-pillar-returning-in")
-              root.style.overflow = previousOverflow
-              timers.push(window.setTimeout(() => { if (!cancelled) finish(false) }, FADE_IN_MS + 40))
-            })
+            if (rawT < 1) {
+              flightRaf = window.requestAnimationFrame(tickReverse)
+            } else {
+              setRibbonSweep(1)
+              heroLink.dataset.returnLanded = "true"
+              heroLink.classList.remove("is-flying")
+              setWordOpacity(0)
+              setHanded(true)
+              frame(() => {
+                site?.classList.remove("is-pillar-returning")
+                site?.classList.add("is-pillar-returning-in")
+                root.style.overflow = previousOverflow
+                timers.push(window.setTimeout(() => { if (!cancelled) finish(false) }, FADE_IN_MS + 40))
+              })
+            }
           }
-        }
-        flightRaf = window.requestAnimationFrame(tickReverse)
+          flightRaf = window.requestAnimationFrame(tickReverse)
+        })
       }
       frame(() => aimHero(0))
-      timers.push(window.setTimeout(() => { if (!cancelled) finish(false) }, FLIGHT_MS + 1400))
+      timers.push(window.setTimeout(() => { if (!cancelled) finish(false) }, FLIGHT_MS + 2200))
 
       return () => {
         cancelled = true
