@@ -2,8 +2,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -3476,14 +3474,14 @@ html:has(.site) body {
   background: #080808;
 }
 
-.request-valley-bg {
+.request-hills-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  display: block;
+  overflow: hidden;
 }
 
 .request-hero-inner {
@@ -5651,6 +5649,8 @@ html:has(.site) body {
 
 .hero-pillar-word.is-flying {
   opacity: 0;
+  visibility: hidden;
+  transition: none;
 }
 
 .hero-exec-row:first-child>.hero-pillar-word.is-hovered+.hero-pillar-word.is-dimmed {
@@ -6389,13 +6389,32 @@ html:has(.site) body {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  height: 640px;
+  overflow-y: auto;
+}
+
+.founder-faq-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .founder-faq-title {
+  margin: 0;
   font-size: clamp(24px, 3vw, 40px);
   font-weight: 440;
   letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-transform: uppercase;
   color: #fcfcfc;
+}
+
+.founder-faq-kicker {
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(252, 252, 252, 0.52);
 }
 
 .founder-faq-list {
@@ -6406,6 +6425,7 @@ html:has(.site) body {
 
 .founder-faq-item {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
 }
 
 .founder-faq-trigger {
@@ -7525,6 +7545,12 @@ html:has(.site) body {
     top: auto;
   }
 
+  .founder-faq-col {
+    height: auto;
+    min-height: 680px;
+    overflow-y: visible;
+  }
+
   .footer-upper-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -7603,27 +7629,42 @@ html:has(.site) body {
   border-top: 0;
 }
 
-.site.is-pillar-isolate .site-stage-morph {
-  opacity: 0.08;
-  filter: blur(16px);
-  transition: opacity 380ms ease, filter 380ms ease;
+.site.is-pillar-blurring .site-stage-morph {
+  opacity: 0;
+  filter: blur(22px);
+  pointer-events: none;
+  transition: opacity 960ms cubic-bezier(0.32, 0, 0.2, 1), filter 960ms cubic-bezier(0.32, 0, 0.2, 1);
 }
 
-.site.is-pillar-isolate>header,
+.site.is-pillar-blurring>header,
 .site.is-pillar-transition>header {
   pointer-events: none;
 }
 
-.site.is-pillar-isolate>.home-mode-switch {
-  opacity: 0.2;
+.site.is-pillar-blurring>.home-mode-switch {
+  opacity: 0;
   pointer-events: none;
-  transition: opacity 380ms ease;
+  transition: opacity 560ms ease;
 }
 
 .pillar-transition {
   position: fixed;
   inset: 0;
   z-index: 40;
+}
+
+.pillar-transition-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #090d16;
+  pointer-events: none;
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.32, 0, 0.2, 1);
+}
+
+.pillar-transition-veil.is-instant {
+  transition: none;
 }
 
 .pillar-transition.is-handed {
@@ -7664,7 +7705,14 @@ html:has(.site) body {
 }
 
 .pillar-flight-word.is-gliding {
-  transition: transform 870ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+  transition:
+    color 1150ms cubic-bezier(0.65, 0, 0.35, 1),
+    text-shadow 1150ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 300ms ease;
+}
+
+.pillar-flight-word.is-gliding .pillar-flight-dot {
+  transition: color 1150ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .pillar-page {

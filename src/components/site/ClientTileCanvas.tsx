@@ -100,6 +100,27 @@ export function ClientTileCanvas({
       maskCtx.restore()
     }
 
+    let glowGrad: CanvasGradient | null = null
+
+    const rebuildGlow = () => {
+      if (!color || !colorCtx) {
+        glowGrad = null
+        return
+      }
+      const glow = colorCtx.createRadialGradient(
+        width * 0.5,
+        height * 0.5,
+        Math.min(width, height) * 0.08,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.68,
+      )
+      glow.addColorStop(0, `rgba(${color}, 0.25)`)
+      glow.addColorStop(0.55, `rgba(${color}, 0.11)`)
+      glow.addColorStop(1, `rgba(${color}, 0)`)
+      glowGrad = glow
+    }
+
     const syncSize = () => {
       const parent = canvas.parentElement
       if (!parent) return
@@ -120,6 +141,7 @@ export function ClientTileCanvas({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       colorCtx?.setTransform(dpr, 0, 0, dpr, 0, 0)
       blurCtx?.setTransform(dpr, 0, 0, dpr, 0, 0)
+      rebuildGlow()
       rebuildMask()
     }
 
@@ -143,15 +165,18 @@ export function ClientTileCanvas({
     const SPACING = 9
     const TILT = 0.78
     const DRIFT_SPEED = 24
+    const hasPath2D = typeof Path2D !== "undefined"
 
-    // Exact same flowing line geometry reused for colored, dull monochrome, and blurred passes
-    const buildLinesPath = (targetCtx: CanvasRenderingContext2D, t: number) => {
+    // Exact same flowing line geometry built once per frame for colored, monochrome, and blurred passes.
+    const buildLinesPath = (t: number, targetCtx?: CanvasRenderingContext2D): Path2D | null => {
+      const path = targetCtx ? null : new Path2D()
       const shift = (t * DRIFT_SPEED) % SPACING
       const startX = -height * TILT - 48 + shift
       const endX = width + height * TILT + 48
       const yStep = 6
 
-      targetCtx.beginPath()
+      if (targetCtx) targetCtx.beginPath()
+      const sink = targetCtx ?? path!
       for (let x0 = startX; x0 <= endX; x0 += SPACING) {
         for (let y = -4; y <= height + 4; y += yStep) {
           const bx = x0 - y * TILT
@@ -161,10 +186,11 @@ export function ClientTileCanvas({
           const warp2 = Math.cos(nx * 6.4 - t * 0.85 - ny * 2.8) * 9
           const pinch = Math.sin((bx - t * 32) * 0.024 + Math.cos(ny * 4.2) * 1.4) * 7
           const px = bx + warp1 + warp2 + pinch
-          if (y === -4) targetCtx.moveTo(px, y)
-          else targetCtx.lineTo(px, y)
+          if (y === -4) sink.moveTo(px, y)
+          else sink.lineTo(px, y)
         }
       }
+      return path
     }
 
     const drawFrame = (t: number) => {
@@ -174,33 +200,30 @@ export function ClientTileCanvas({
       if (!color || !colorCtx || !blurCtx) {
         ctx.lineWidth = 1
         ctx.strokeStyle = "rgba(255, 255, 255, 0.088)"
-        buildLinesPath(ctx, t)
+        buildLinesPath(t, ctx)
         ctx.stroke()
         return
       }
+
+      const sharedPath = hasPath2D ? buildLinesPath(t) : null
 
       // 1. Colored outer layer: ~25% radial brand glow + crisp flowing colored lines
       colorCtx.clearRect(0, 0, width, height)
       colorCtx.globalCompositeOperation = "source-over"
 
-      const glow = colorCtx.createRadialGradient(
-        width * 0.5,
-        height * 0.5,
-        Math.min(width, height) * 0.08,
-        width * 0.5,
-        height * 0.5,
-        Math.max(width, height) * 0.68,
-      )
-      glow.addColorStop(0, `rgba(${color}, 0.25)`)
-      glow.addColorStop(0.55, `rgba(${color}, 0.11)`)
-      glow.addColorStop(1, `rgba(${color}, 0)`)
-      colorCtx.fillStyle = glow
-      colorCtx.fillRect(0, 0, width, height)
+      if (glowGrad) {
+        colorCtx.fillStyle = glowGrad
+        colorCtx.fillRect(0, 0, width, height)
+      }
 
       colorCtx.lineWidth = 1
       colorCtx.strokeStyle = `rgba(${color}, 0.30)`
-      buildLinesPath(colorCtx, t)
-      colorCtx.stroke()
+      if (sharedPath) {
+        colorCtx.stroke(sharedPath)
+      } else {
+        buildLinesPath(t, colorCtx)
+        colorCtx.stroke()
+      }
 
       // 2. Build blurred monochrome center layer (TRUE replacement — no sharp lines peeking underneath!)
       blurCtx.clearRect(0, 0, width, height)
@@ -211,8 +234,12 @@ export function ClientTileCanvas({
       blurCtx.filter = "blur(5.5px)"
       blurCtx.lineWidth = 2.0
       blurCtx.strokeStyle = "rgba(215, 218, 224, 0.14)"
-      buildLinesPath(blurCtx, t)
-      blurCtx.stroke()
+      if (sharedPath) {
+        blurCtx.stroke(sharedPath)
+      } else {
+        buildLinesPath(t, blurCtx)
+        blurCtx.stroke()
+      }
       blurCtx.restore()
 
       // 3. Crossfade smoothly along the exact C2 r=0.40 curve:
@@ -256,15 +283,27 @@ export function ClientTileCanvas({
     let raf = 0
     const started = performance.now()
     const tick = (now: number) => {
+      raf = 0
+      if (disposed || document.visibilityState !== "visible") return
       const t = (now - started) / 1000
       drawFrame(t)
       raf = requestAnimationFrame(tick)
     }
+    const onVis = () => {
+      if (document.visibilityState === "visible") {
+        if (!raf && !disposed) raf = requestAnimationFrame(tick)
+      } else if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
+    document.addEventListener("visibilitychange", onVis)
     raf = requestAnimationFrame(tick)
 
     return () => {
       disposed = true
       if (raf) cancelAnimationFrame(raf)
+      document.removeEventListener("visibilitychange", onVis)
       ro?.disconnect()
     }
   }, [active, color, logoSrc, maskShape])

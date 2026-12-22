@@ -14,16 +14,41 @@ function EdgeFlareVeil() {
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    const check = () => {
-      const remaining = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight)
-      setVisible(window.scrollY > 40 && remaining > 130)
+    let raf = 0
+    let scrollHeight = document.documentElement.scrollHeight
+
+    const syncHeight = () => {
+      scrollHeight = document.documentElement.scrollHeight
     }
+
+    const check = () => {
+      raf = 0
+      const remaining = scrollHeight - (window.scrollY + window.innerHeight)
+      const next = window.scrollY > 40 && remaining > 130
+      setVisible((prev) => (prev === next ? prev : next))
+    }
+
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(check)
+    }
+
+    const onResize = () => {
+      syncHeight()
+      schedule()
+    }
+
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null
+    ro?.observe(document.documentElement)
+
     check()
-    window.addEventListener("scroll", check, { passive: true })
-    window.addEventListener("resize", check)
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", onResize, { passive: true })
     return () => {
-      window.removeEventListener("scroll", check)
-      window.removeEventListener("resize", check)
+      if (raf) window.cancelAnimationFrame(raf)
+      ro?.disconnect()
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", onResize)
     }
   }, [])
 
@@ -37,6 +62,17 @@ function EdgeFlareVeil() {
       <div className="edge-flare-slice edge-flare-l4" aria-hidden="true" />
     </>
   )
+}
+
+function prefetchIdleRoutes() {
+  void prefetchTechHome()
+  void Promise.allSettled([
+    import("@/pages/PillarPage"),
+    import("@/pages/ServicesPage"),
+    import("@/pages/WorkPage"),
+    import("@/pages/AboutPage"),
+    import("@/pages/RequestPage"),
+  ])
 }
 
 export function SiteShell({ children }: { children: ReactNode }) {
@@ -53,7 +89,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    void prefetchTechHome()
 
     // Enable SVG url(#lg-distortion) backdrop-filter only on Chromium/non-Safari engines
     // so Lightning CSS never overwrites Safari's blur-only -webkit-backdrop-filter fallback.
@@ -68,6 +103,23 @@ export function SiteShell({ children }: { children: ReactNode }) {
     ) {
       document.documentElement.classList.add("supports-svg-backdrop")
     }
+
+    // Idle-prefetch lazy route chunks after initial paint so navigation stays instant without blocking LCP.
+    const ric = (window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }).requestIdleCallback
+    const cic = (window as Window & {
+      cancelIdleCallback?: (id: number) => void
+    }).cancelIdleCallback
+    if (ric) {
+      const id = ric(prefetchIdleRoutes, { timeout: 2500 })
+      return () => {
+        cic?.(id)
+      }
+    }
+    const timer = window.setTimeout(prefetchIdleRoutes, 1200)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {
@@ -140,7 +192,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
       return
     }
 
+    let raf = 0
     const syncFocalZone = () => {
+      raf = 0
       const vh = window.innerHeight || 900
       const atBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 40
       const cutoff = vh * 0.88
@@ -152,6 +206,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
           el.classList.remove("is-in-focus")
         }
       }
+    }
+
+    const scheduleFocalZone = () => {
+      if (!raf) raf = window.requestAnimationFrame(syncFocalZone)
     }
 
     const observer = new IntersectionObserver(
@@ -171,12 +229,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
     nodes.forEach((el) => observer.observe(el))
     syncFocalZone()
-    window.addEventListener("scroll", syncFocalZone, { passive: true })
-    window.addEventListener("resize", syncFocalZone, { passive: true })
+    window.addEventListener("scroll", scheduleFocalZone, { passive: true })
+    window.addEventListener("resize", scheduleFocalZone, { passive: true })
     return () => {
+      if (raf) window.cancelAnimationFrame(raf)
       observer.disconnect()
-      window.removeEventListener("scroll", syncFocalZone)
-      window.removeEventListener("resize", syncFocalZone)
+      window.removeEventListener("scroll", scheduleFocalZone)
+      window.removeEventListener("resize", scheduleFocalZone)
     }
   }, [location.pathname])
 

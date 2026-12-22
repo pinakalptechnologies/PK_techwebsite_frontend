@@ -19,10 +19,17 @@ export function HomeModeSwitch() {
     lastYRef.current = window.scrollY
     upwardDeltaRef.current = 0
 
+    let raf = 0
+    let heroH = window.innerHeight
+    const heroEl = document.querySelector<HTMLElement>(".hero-exec")
+
+    const syncHeroHeight = () => {
+      heroH = heroEl ? heroEl.getBoundingClientRect().height : window.innerHeight
+    }
+
     const updateVisibility = () => {
+      raf = 0
       const currentY = window.scrollY
-      const heroEl = document.querySelector<HTMLElement>(".hero-exec")
-      const heroH = heroEl ? heroEl.getBoundingClientRect().height : window.innerHeight
       const inHero = currentY < heroH * 0.85
 
       const dy = currentY - lastYRef.current
@@ -30,27 +37,45 @@ export function HomeModeSwitch() {
 
       if (inHero) {
         upwardDeltaRef.current = 0
-        setVisible(true)
+        setVisible((prev) => (prev ? prev : true))
         return
       }
 
       if (dy < 0) {
         upwardDeltaRef.current += -dy
         if (upwardDeltaRef.current > 36) {
-          setVisible(true)
+          setVisible((prev) => (prev ? prev : true))
         }
       } else if (dy > 10) {
         upwardDeltaRef.current = 0
-        setVisible(false)
+        setVisible((prev) => (prev ? false : prev))
       }
     }
 
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(updateVisibility)
+    }
+
+    const onResize = () => {
+      syncHeroHeight()
+      schedule()
+    }
+
+    const ro =
+      typeof ResizeObserver !== "undefined" && heroEl
+        ? new ResizeObserver(onResize)
+        : null
+    if (ro && heroEl) ro.observe(heroEl)
+
+    syncHeroHeight()
     updateVisibility()
-    window.addEventListener("scroll", updateVisibility, { passive: true })
-    window.addEventListener("resize", updateVisibility, { passive: true })
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", onResize, { passive: true })
     return () => {
-      window.removeEventListener("scroll", updateVisibility)
-      window.removeEventListener("resize", updateVisibility)
+      if (raf) window.cancelAnimationFrame(raf)
+      ro?.disconnect()
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", onResize)
     }
   }, [isHomeRoute, location.pathname])
 
