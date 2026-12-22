@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
 import { ArrowLeft, ArrowUpRight, Plus, Search, X } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 
+import { triggerHomeReturn } from "@/content/pillarThemes"
 import { domains, executivePillars, pillarPathForSlug } from "@/content/site"
 
 type MegaMenuKey = "portfolio" | "services" | "technologies"
@@ -92,7 +93,21 @@ export function NavPill() {
   const mobileOpen = openKey === "__mobile__"
   const megaKey: MegaMenuKey | null =
     openKey === "portfolio" || openKey === "services" || openKey === "technologies" ? openKey : null
-  const onRequestPage = location.pathname === "/request"
+  const normalizedPath = location.pathname.replace(/\/+$/, "") || "/"
+  const activeTab: MegaMenuKey | "about" | null =
+    normalizedPath === "/work" || normalizedPath.startsWith("/work/")
+      ? "portfolio"
+      : normalizedPath === "/services" || normalizedPath.startsWith("/services/")
+        ? "services"
+        : normalizedPath === "/about" || normalizedPath.startsWith("/about/")
+          ? "about"
+          : normalizedPath === "/technology" ||
+              normalizedPath.startsWith("/technology/") ||
+              normalizedPath === "/technologies" ||
+              normalizedPath.startsWith("/technologies/")
+            ? "technologies"
+            : null
+  const onRequestPage = normalizedPath === "/request"
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -148,6 +163,14 @@ export function NavPill() {
     setActiveState(null)
   }
 
+  function handleHomeClick(event: ReactMouseEvent<HTMLAnchorElement>) {
+    closeMenus()
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+    if (triggerHomeReturn(location.pathname)) {
+      event.preventDefault()
+    }
+  }
+
   function openSearch() {
     setActiveState(null)
     if (typeof window !== "undefined") {
@@ -164,7 +187,7 @@ export function NavPill() {
   return (
     <div ref={containerRef} className={scrolled ? "nav-bar is-scrolled" : "nav-bar"}>
       <div className="nav-shell">
-        <Link className="nav-brand" to="/" onClick={closeMenus}>
+        <Link className="nav-brand" to="/" onClick={handleHomeClick}>
           <span className="nav-brand-dot" aria-hidden="true" />
           <span className="nav-brand-text">
             <strong>Pinakalp</strong>
@@ -175,13 +198,22 @@ export function NavPill() {
         <nav className="nav-sectors" aria-label="Primary navigation">
           {menuItems.map((item) => {
             const isOpen = megaKey === item.key
+            const isActive = activeTab === item.key
+            const btnClass = [
+              "nav-sector-btn",
+              isActive ? "is-active" : "",
+              isOpen ? "is-open" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")
             return (
               <button
                 key={item.key}
                 type="button"
-                className={isOpen ? "nav-sector-btn is-open" : "nav-sector-btn"}
+                className={btnClass}
                 aria-expanded={isOpen}
                 aria-controls={`nav-mega-${item.key}`}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => toggleMenu(item.key)}
               >
                 <span>{item.label}</span>
@@ -189,8 +221,13 @@ export function NavPill() {
               </button>
             )
           })}
-          <Link className="nav-sector-link" to="/about" onClick={closeMenus}>
-            ABOUT
+          <Link
+            className={activeTab === "about" ? "nav-sector-link is-active" : "nav-sector-link"}
+            to="/about"
+            aria-current={activeTab === "about" ? "page" : undefined}
+            onClick={closeMenus}
+          >
+            <span>ABOUT</span>
           </Link>
         </nav>
 
@@ -217,7 +254,7 @@ export function NavPill() {
           </button>
 
           {onRequestPage ? (
-            <Link className="nav-back-pill" to="/" onClick={closeMenus}>
+            <Link className="nav-back-pill" to="/" onClick={handleHomeClick}>
               <ArrowLeft size={14} aria-hidden="true" />
               <span>Home</span>
             </Link>
@@ -422,7 +459,7 @@ export function NavPill() {
 
       {mobileOpen ? (
         <nav id="site-nav" className="nav-panel" aria-label="Mobile navigation">
-          <Link to="/" onClick={closeMenus}>
+          <Link to="/" onClick={handleHomeClick}>
             Home
           </Link>
           <Link to="/work" onClick={closeMenus}>

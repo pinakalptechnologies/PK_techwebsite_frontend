@@ -30,6 +30,7 @@ uniform float xScale;
 uniform float yScale;
 uniform float distortion;
 uniform vec3 gain;
+uniform float reveal;
 out vec4 fragColor;
 
 void main() {
@@ -45,9 +46,17 @@ void main() {
   float g = 0.05 / abs(p.y + sin((gx + time) * xScale) * yScale);
   float b = 0.05 / abs(p.y + sin((bx + time) * xScale) * yScale);
 
-  fragColor = vec4(r * gain.r, g * gain.g, b * gain.b, 1.0);
+  float edge = mix(-0.18, 1.18, reveal);
+  float sweepMask = 1.0 - smoothstep(edge - 0.16, edge + 0.04, gl_FragCoord.x / resolution.x);
+  fragColor = vec4(r * gain.r, g * gain.g, b * gain.b, 1.0) * sweepMask;
 }
 `
+
+let ribbonSweep = 1.0
+
+export function setRibbonSweep(value: number) {
+  ribbonSweep = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1))
+}
 
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value))
@@ -139,8 +148,10 @@ export function WebGLShader({
     const locYScale = gl.getUniformLocation(program, "yScale")
     const locDistortion = gl.getUniformLocation(program, "distortion")
     const locGain = gl.getUniformLocation(program, "gain")
+    const locReveal = gl.getUniformLocation(program, "reveal")
     gl.uniform1f(locXScale, 1.0)
     gl.uniform1f(locYScale, 0.5)
+    gl.uniform1f(locReveal, 1.0)
     gl.clearColor(0, 0, 0, 1)
 
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -215,6 +226,7 @@ export function WebGLShader({
       gl.uniform1f(locTime, time)
       gl.uniform1f(locDistortion, dist)
       gl.uniform3f(locGain, gain[0], gain[1], gain[2])
+      gl.uniform1f(locReveal, ribbonSweep)
       gl.drawArrays(gl.TRIANGLES, 0, 6)
     }
 

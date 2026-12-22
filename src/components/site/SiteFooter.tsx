@@ -1,5 +1,8 @@
+import type { MouseEvent } from "react"
 import { ArrowLeft } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
+
+import { triggerHomeReturn } from "@/content/pillarThemes"
 
 const FOOTER_SECTORS = [
   { label: "Software", to: "/software" },
@@ -19,6 +22,14 @@ const FOOTER_SERVICES = [
 ]
 
 export function SiteFooter() {
+  const location = useLocation()
+  const handleHomeClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+    if (triggerHomeReturn(location.pathname)) {
+      event.preventDefault()
+    }
+  }
+
   return (
     <footer className="site-footer site-footer-monumental">
       <div className="footer-upper-grid">
@@ -48,7 +59,7 @@ export function SiteFooter() {
           <span className="footer-col-label mono-tag">STUDIO</span>
           <ul>
             <li>
-              <Link to="/">Home</Link>
+              <Link to="/" onClick={handleHomeClick}>Home</Link>
             </li>
             <li>
               <Link to="/tech">Tech Mode</Link>

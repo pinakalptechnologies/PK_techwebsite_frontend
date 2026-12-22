@@ -168,6 +168,8 @@ export function LandingPage() {
     setFlyingId(id)
     const rect = event.currentTarget.getBoundingClientRect()
     const computed = window.getComputedStyle(event.currentTarget)
+    const naturalW = event.currentTarget.offsetWidth || rect.width
+    const startScale = naturalW > 0 ? rect.width / naturalW : 1
     const fontSizePx = Number.parseFloat(computed.fontSize) || 0
     const letterSpacing = computed.letterSpacing === "normal" ? `${-0.056 * fontSizePx}px` : computed.letterSpacing
     const ribbonEl = heroSectionRef.current?.querySelector("canvas")
@@ -177,6 +179,9 @@ export function LandingPage() {
       to,
       label: pillar.label,
       rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      startScale,
+      startColor: computed.color,
+      startTextShadow: computed.textShadow,
       fontSize: computed.fontSize,
       fontWeight: computed.fontWeight,
       letterSpacing,
@@ -525,7 +530,10 @@ export function LandingPage() {
             </aside>
 
             <div className="founder-faq-col">
-              <h2 className="founder-faq-title" data-focus-pull="">FREQUENTLY ASKED QUESTIONS</h2>
+              <div className="founder-faq-head" data-focus-pull="">
+                <h2 className="founder-faq-title">LOOKING FOR ANSWERS?</h2>
+                <span className="founder-faq-kicker mono-tag">FAQ</span>
+              </div>
               <div className="founder-faq-list">
                 {FOUNDER_FAQS.map((item, idx) => {
                   const isOpen = openFaqIdx === idx

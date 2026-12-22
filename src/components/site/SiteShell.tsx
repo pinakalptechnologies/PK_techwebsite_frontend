@@ -251,6 +251,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!flight) return
+    if (flight.direction === "reverse" || flight.direction === "home-return") return
     if (location.pathname === "/" || location.pathname === flight.to) return
     setFlight(null)
   }, [flight, location.pathname])
