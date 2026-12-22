@@ -1,12 +1,12 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import * as THREE from "three"
 
 export type RibbonFocus = "idle" | "ai" | "data" | "security"
 
 const IDLE_DISTORTION = 0.05
 const EASE_MS = 400
+const MAX_DPR = 1.5
 
 const GAIN: Record<RibbonFocus, [number, number, number]> = {
   idle: [1, 1, 1],
@@ -15,13 +15,47 @@ const GAIN: Record<RibbonFocus, [number, number, number]> = {
   security: [0.2, 1, 0.2],
 }
 
-type ShaderUniforms = {
-  resolution: { value: [number, number] }
-  time: { value: number }
-  xScale: { value: number }
-  yScale: { value: number }
-  distortion: { value: number }
-  gain: { value: THREE.Vector3 }
+const VERTEX_SHADER = `#version 300 es
+in vec3 position;
+void main() {
+  gl_Position = vec4(position, 1.0);
+}
+`
+
+const FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+uniform vec2 resolution;
+uniform float time;
+uniform float xScale;
+uniform float yScale;
+uniform float distortion;
+uniform vec3 gain;
+uniform float reveal;
+out vec4 fragColor;
+
+void main() {
+  vec2 p = (gl_FragCoord.xy * 2.0 - resolution) / min(resolution.x, resolution.y);
+
+  float d = length(p) * distortion;
+
+  float rx = p.x * (1.0 + d);
+  float gx = p.x;
+  float bx = p.x * (1.0 - d);
+
+  float r = 0.05 / abs(p.y + sin((rx + time) * xScale) * yScale);
+  float g = 0.05 / abs(p.y + sin((gx + time) * xScale) * yScale);
+  float b = 0.05 / abs(p.y + sin((bx + time) * xScale) * yScale);
+
+  float edge = mix(-0.18, 1.18, reveal);
+  float sweepMask = 1.0 - smoothstep(edge - 0.16, edge + 0.04, gl_FragCoord.x / resolution.x);
+  fragColor = vec4(r * gain.r, g * gain.g, b * gain.b, 1.0) * sweepMask;
+}
+`
+
+let ribbonSweep = 1.0
+
+export function setRibbonSweep(value: number) {
+  ribbonSweep = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1))
 }
 
 function clamp01(value: number) {
@@ -31,6 +65,18 @@ function clamp01(value: number) {
 function easeOut(amount: number) {
   const t = clamp01(amount)
   return 1 - (1 - t) * (1 - t) * (1 - t)
+}
+
+function compileShader(gl: WebGL2RenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type)
+  if (!shader) return null
+  gl.shaderSource(shader, source)
+  gl.compileShader(shader)
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader)
+    return null
+  }
+  return shader
 }
 
 export function WebGLShader({
@@ -46,105 +92,72 @@ export function WebGLShader({
   focusRef.current = focus
   tightenRef.current = tighten
 
-  const sceneRef = useRef<{
-    scene: THREE.Scene | null
-    camera: THREE.OrthographicCamera | null
-    renderer: THREE.WebGLRenderer | null
-    mesh: THREE.Mesh | null
-    uniforms: ShaderUniforms | null
-    animationId: number | null
-  }>({
-    scene: null,
-    camera: null,
-    renderer: null,
-    mesh: null,
-    uniforms: null,
-    animationId: null,
-  })
-
   useEffect(() => {
-    if (!canvasRef.current) return
-
     const canvas = canvasRef.current
-    const { current: refs } = sceneRef
+    if (!canvas) return
 
-    const vertexShader = `
-      in vec3 position;
-      void main() {
-        gl_Position = vec4(position, 1.0);
-      }
-    `
+    const gl = canvas.getContext("webgl2", {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: "default",
+    })
+    if (!gl) return
 
-    const fragmentShader = `
-      precision highp float;
-      uniform vec2 resolution;
-      uniform float time;
-      uniform float xScale;
-      uniform float yScale;
-      uniform float distortion;
-      uniform vec3 gain;
-      out vec4 fragColor;
-
-      void main() {
-        vec2 p = (gl_FragCoord.xy * 2.0 - resolution) / min(resolution.x, resolution.y);
-
-        float d = length(p) * distortion;
-
-        float rx = p.x * (1.0 + d);
-        float gx = p.x;
-        float bx = p.x * (1.0 - d);
-
-        float r = 0.05 / abs(p.y + sin((rx + time) * xScale) * yScale);
-        float g = 0.05 / abs(p.y + sin((gx + time) * xScale) * yScale);
-        float b = 0.05 / abs(p.y + sin((bx + time) * xScale) * yScale);
-
-        fragColor = vec4(r * gain.r, g * gain.g, b * gain.b, 1.0);
-      }
-    `
-
-    const initScene = () => {
-      refs.scene = new THREE.Scene()
-      refs.renderer = new THREE.WebGLRenderer({ canvas })
-      refs.renderer.setPixelRatio(window.devicePixelRatio)
-      refs.renderer.setClearColor(new THREE.Color(0x000000))
-
-      refs.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, -1)
-
-      refs.uniforms = {
-        resolution: { value: [window.innerWidth, window.innerHeight] },
-        time: { value: 0.0 },
-        xScale: { value: 1.0 },
-        yScale: { value: 0.5 },
-        distortion: { value: IDLE_DISTORTION },
-        gain: { value: new THREE.Vector3(1, 1, 1) },
-      }
-
-      const position = [
-        -1.0, -1.0, 0.0, 1.0, -1.0, 0.0, -1.0, 1.0, 0.0, 1.0, -1.0, 0.0, -1.0, 1.0,
-        0.0, 1.0, 1.0, 0.0,
-      ]
-
-      const positions = new THREE.BufferAttribute(new Float32Array(position), 3)
-      const geometry = new THREE.BufferGeometry()
-      geometry.setAttribute("position", positions)
-
-      const material = new THREE.RawShaderMaterial({
-        glslVersion: THREE.GLSL3,
-        vertexShader,
-        fragmentShader,
-        uniforms: refs.uniforms,
-        side: THREE.DoubleSide,
-      })
-
-      refs.mesh = new THREE.Mesh(geometry, material)
-      refs.mesh.frustumCulled = false
-      refs.scene.add(refs.mesh)
-
-      handleResize()
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER)
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER)
+    const program = gl.createProgram()
+    if (!vs || !fs || !program) {
+      if (vs) gl.deleteShader(vs)
+      if (fs) gl.deleteShader(fs)
+      if (program) gl.deleteProgram(program)
+      return
     }
+
+    gl.attachShader(program, vs)
+    gl.attachShader(program, fs)
+    gl.linkProgram(program)
+    gl.deleteShader(vs)
+    gl.deleteShader(fs)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program)
+      return
+    }
+
+    const vao = gl.createVertexArray()
+    const vbo = gl.createBuffer()
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([
+        -1, -1, 0, 1, -1, 0, -1, 1, 0,
+        1, -1, 0, -1, 1, 0, 1, 1, 0,
+      ]),
+      gl.STATIC_DRAW,
+    )
+    const posLoc = gl.getAttribLocation(program, "position")
+    gl.enableVertexAttribArray(posLoc)
+    gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0)
+
+    gl.useProgram(program)
+    const locRes = gl.getUniformLocation(program, "resolution")
+    const locTime = gl.getUniformLocation(program, "time")
+    const locXScale = gl.getUniformLocation(program, "xScale")
+    const locYScale = gl.getUniformLocation(program, "yScale")
+    const locDistortion = gl.getUniformLocation(program, "distortion")
+    const locGain = gl.getUniformLocation(program, "gain")
+    const locReveal = gl.getUniformLocation(program, "reveal")
+    gl.uniform1f(locXScale, 1.0)
+    gl.uniform1f(locYScale, 0.5)
+    gl.uniform1f(locReveal, 1.0)
+    gl.clearColor(0, 0, 0, 1)
 
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
     let reduced = reducedQuery.matches
+    let time = 0
+    let lastNow = 0
     let gain: [number, number, number] = [1, 1, 1]
     let gainFrom: [number, number, number] = [1, 1, 1]
     let gainTo: [number, number, number] = [1, 1, 1]
@@ -155,81 +168,142 @@ export function WebGLShader({
     let distStart = 0
     let appliedFocus: RibbonFocus = "idle"
     let appliedTighten = false
+    let raf = 0
+    let disposed = false
+    let inView = true
+    let lost = false
+
+    const handleResize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+      const width = Math.max(1, Math.round(window.innerWidth * dpr))
+      const height = Math.max(1, Math.round(window.innerHeight * dpr))
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+      }
+      gl.viewport(0, 0, width, height)
+      gl.uniform2f(locRes, width, height)
+    }
+
+    const draw = (now: number) => {
+      if (disposed || lost) return
+      const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 1 / 60
+      lastNow = now
+      // Preserve original 60fps pace (+0.01 per 16.67ms frame) regardless of monitor refresh rate.
+      time += dt * 0.6
+
+      const nextFocus = focusRef.current
+      const nextTighten = tightenRef.current
+      const nextGain = GAIN[nextFocus]
+      const nextDist = nextTighten ? 0 : IDLE_DISTORTION
+
+      if (reduced) {
+        gain = [nextGain[0], nextGain[1], nextGain[2]]
+        dist = nextDist
+      } else {
+        if (nextFocus !== appliedFocus) {
+          gainFrom = [gain[0], gain[1], gain[2]]
+          gainTo = [nextGain[0], nextGain[1], nextGain[2]]
+          gainStart = now
+          appliedFocus = nextFocus
+        }
+        if (nextTighten !== appliedTighten) {
+          distFrom = dist
+          distTo = nextDist
+          distStart = now
+          appliedTighten = nextTighten
+        }
+        const gainT = easeOut((now - gainStart) / EASE_MS)
+        const distT = easeOut((now - distStart) / EASE_MS)
+        gain = [
+          gainFrom[0] + (gainTo[0] - gainFrom[0]) * gainT,
+          gainFrom[1] + (gainTo[1] - gainFrom[1]) * gainT,
+          gainFrom[2] + (gainTo[2] - gainFrom[2]) * gainT,
+        ]
+        dist = distFrom + (distTo - distFrom) * distT
+      }
+
+      gl.uniform1f(locTime, time)
+      gl.uniform1f(locDistortion, dist)
+      gl.uniform3f(locGain, gain[0], gain[1], gain[2])
+      gl.uniform1f(locReveal, ribbonSweep)
+      gl.drawArrays(gl.TRIANGLES, 0, 6)
+    }
+
+    const sgrTrack = canvas.closest<HTMLElement>(".sgr-track")
+    const isCovered = () => sgrTrack?.dataset.sgrCovered === "true"
+    const shouldRun = () =>
+      !disposed && !lost && inView && !isCovered() && document.visibilityState === "visible"
+
+    const animate = (now: number) => {
+      raf = 0
+      if (!shouldRun()) return
+      draw(now)
+      raf = requestAnimationFrame(animate)
+    }
+
+    const syncLoop = () => {
+      if (shouldRun()) {
+        if (!raf) {
+          lastNow = 0
+          raf = requestAnimationFrame(animate)
+        }
+      } else if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
 
     const onMotion = () => {
       reduced = reducedQuery.matches
     }
 
-    const animate = (now: number) => {
-      const uniforms = refs.uniforms
-      if (uniforms) {
-        uniforms.time.value += 0.01
-        const nextFocus = focusRef.current
-        const nextTighten = tightenRef.current
-        const nextGain = GAIN[nextFocus]
-        const nextDist = nextTighten ? 0 : IDLE_DISTORTION
-
-        if (reduced) {
-          gain = [nextGain[0], nextGain[1], nextGain[2]]
-          dist = nextDist
-        } else {
-          if (nextFocus !== appliedFocus) {
-            gainFrom = [gain[0], gain[1], gain[2]]
-            gainTo = [nextGain[0], nextGain[1], nextGain[2]]
-            gainStart = now
-            appliedFocus = nextFocus
-          }
-          if (nextTighten !== appliedTighten) {
-            distFrom = dist
-            distTo = nextDist
-            distStart = now
-            appliedTighten = nextTighten
-          }
-          const gainT = easeOut((now - gainStart) / EASE_MS)
-          const distT = easeOut((now - distStart) / EASE_MS)
-          gain = [
-            gainFrom[0] + (gainTo[0] - gainFrom[0]) * gainT,
-            gainFrom[1] + (gainTo[1] - gainFrom[1]) * gainT,
-            gainFrom[2] + (gainTo[2] - gainFrom[2]) * gainT,
-          ]
-          dist = distFrom + (distTo - distFrom) * distT
-        }
-
-        uniforms.gain.value.set(gain[0], gain[1], gain[2])
-        uniforms.distortion.value = dist
+    const onLost = (event: Event) => {
+      event.preventDefault()
+      lost = true
+      if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
       }
-
-      if (refs.renderer && refs.scene && refs.camera) {
-        refs.renderer.render(refs.scene, refs.camera)
-      }
-      refs.animationId = requestAnimationFrame(animate)
     }
 
-    const handleResize = () => {
-      if (!refs.renderer || !refs.uniforms) return
-      const width = window.innerWidth
-      const height = window.innerHeight
-      refs.renderer.setSize(width, height, false)
-      refs.uniforms.resolution.value = [width, height]
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver((entries) => {
+            inView = entries.some((entry) => entry.isIntersecting)
+            syncLoop()
+          })
+        : null
+    observer?.observe(sgrTrack ?? canvas)
+
+    const coveredObserver =
+      sgrTrack && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(syncLoop)
+        : null
+    if (coveredObserver && sgrTrack) {
+      coveredObserver.observe(sgrTrack, { attributes: true, attributeFilter: ["data-sgr-covered"] })
     }
 
-    initScene()
-    refs.animationId = requestAnimationFrame(animate)
+    handleResize()
+    draw(performance.now())
+    syncLoop()
     window.addEventListener("resize", handleResize)
+    document.addEventListener("visibilitychange", syncLoop)
     reducedQuery.addEventListener("change", onMotion)
+    canvas.addEventListener("webglcontextlost", onLost)
 
     return () => {
-      if (refs.animationId) cancelAnimationFrame(refs.animationId)
+      disposed = true
+      if (raf) cancelAnimationFrame(raf)
+      observer?.disconnect()
+      coveredObserver?.disconnect()
       window.removeEventListener("resize", handleResize)
+      document.removeEventListener("visibilitychange", syncLoop)
       reducedQuery.removeEventListener("change", onMotion)
-      if (refs.mesh) {
-        refs.scene?.remove(refs.mesh)
-        refs.mesh.geometry.dispose()
-        if (refs.mesh.material instanceof THREE.Material) {
-          refs.mesh.material.dispose()
-        }
-      }
-      refs.renderer?.dispose()
+      canvas.removeEventListener("webglcontextlost", onLost)
+      gl.deleteBuffer(vbo)
+      gl.deleteVertexArray(vao)
+      gl.deleteProgram(program)
     }
   }, [])
 

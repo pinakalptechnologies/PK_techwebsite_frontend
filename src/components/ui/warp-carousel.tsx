@@ -387,6 +387,26 @@ function sizeForCap(ctx: CanvasRenderingContext2D, weight: number, family: strin
   return (cap / asc) * 100;
 }
 
+const cardCanvasCache = new Map<string, HTMLCanvasElement>();
+
+function getCardCacheKey(card: WarpCard, w: number, family: string): string {
+  return [
+    card.title || "",
+    card.value || "",
+    card.unit || "",
+    card.footer || "",
+    card.detail || "",
+    card.sliderPosition ?? "",
+    (card.labels || []).join(","),
+    (card.numeral || []).join(","),
+    card.accent || "",
+    card.glow || "",
+    (card.mesh || []).join(","),
+    w,
+    family,
+  ].join("|");
+}
+
 function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
   const w = cv.width;
   const h = cv.height;
@@ -395,7 +415,21 @@ function paintCard(cv: HTMLCanvasElement, card: WarpCard, family: string) {
   const k = w / CW;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  paintMesh(ctx, w, h, card.mesh);
+  // Render the smooth 6x7 bicubic B-spline mesh at 1/4 resolution (~16x faster) and upscale cleanly.
+  const mw = Math.max(96, Math.round(w / 4));
+  const mh = Math.max(120, Math.round(h / 4));
+  const meshCv = document.createElement("canvas");
+  meshCv.width = mw;
+  meshCv.height = mh;
+  const meshCtx = meshCv.getContext("2d");
+  if (meshCtx) {
+    paintMesh(meshCtx, mw, mh, card.mesh);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(meshCv, 0, 0, w, h);
+  } else {
+    paintMesh(ctx, w, h, card.mesh);
+  }
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = "alphabetic";
   const white: [number, number, number] = [255, 255, 255];
@@ -1070,28 +1104,52 @@ export function WarpCarousel({
     const wrap = wrapRef.current;
     const canvas = canvasRef.current;
     if (!wrap || !canvas) return;
-    let gls: GLState | null = createGL(canvas);
-    let ctx2d: CanvasRenderingContext2D | null = null;
-    if (!gls) ctx2d = canvas.getContext("2d");
-    let cardCanvases: HTMLCanvasElement[] = [];
-    let texW = 0;
-    let raf = 0;
     let disposed = false;
-    const bg = parseColor(background, [0, 0, 0]);
-    const glowOverride = glow ? parseColor(glow) : null;
-    const glowCols = list.map((c) => (glowOverride ? glowOverride : parseColor(c.glow || "#7fd0f0")));
+    let started = false;
+    let cleanupInner: (() => void) | null = null;
+    let wakeIo: IntersectionObserver | null = null;
+    let idleId: number | null = null;
+    let idleTimer: number | null = null;
 
-    const paintAll = (w: number) => {
-      cardCanvases = list.map((card) => {
-        const cv = document.createElement("canvas");
-        cv.width = w;
-        cv.height = Math.round((w * CH) / CW);
-        paintCard(cv, card, font);
-        return cv;
-      });
-      texW = w;
-      if (gls) uploadCards(gls, cardCanvases);
-    };
+    const startEngine = () => {
+      if (disposed || started) return;
+      started = true;
+      wakeIo?.disconnect();
+      wakeIo = null;
+      if (idleId !== null) {
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleId);
+        idleId = null;
+      }
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+
+      let gls: GLState | null = createGL(canvas);
+      let ctx2d: CanvasRenderingContext2D | null = null;
+      if (!gls) ctx2d = canvas.getContext("2d");
+      let cardCanvases: HTMLCanvasElement[] = [];
+      let texW = 0;
+      let raf = 0;
+      const bg = parseColor(background, [0, 0, 0]);
+      const glowOverride = glow ? parseColor(glow) : null;
+      const glowCols = list.map((c) => (glowOverride ? glowOverride : parseColor(c.glow || "#7fd0f0")));
+
+      const paintAll = (w: number) => {
+        cardCanvases = list.map((card) => {
+          const key = getCardCacheKey(card, w, font);
+          const cached = cardCanvasCache.get(key);
+          if (cached) return cached;
+          const cv = document.createElement("canvas");
+          cv.width = w;
+          cv.height = Math.round((w * CH) / CW);
+          paintCard(cv, card, font);
+          cardCanvasCache.set(key, cv);
+          return cv;
+        });
+        texW = w;
+        if (gls) uploadCards(gls, cardCanvases);
+      };
 
     const fonts = (document as unknown as { fonts?: FontFaceSet }).fonts;
     let fontsReady = !fonts?.ready;
@@ -1323,8 +1381,7 @@ export function WarpCarousel({
       draw(t0);
       kick();
     }
-    return () => {
-      disposed = true;
+    cleanupInner = () => {
       if (raf) cancelAnimationFrame(raf);
       if (fontTimer !== null) window.clearTimeout(fontTimer);
       ro.disconnect();
@@ -1337,6 +1394,36 @@ export function WarpCarousel({
         gls.gl.deleteTexture(gls.tex);
         gls.gl.deleteProgram(gls.prog);
       }
+    };
+    };
+
+    // Defer heavy WebGL shader compile + card canvas painting until near viewport or browser idle
+    // so navigating back to / paints the Hero immediately with zero main-thread freeze.
+    if (seconds !== undefined || typeof IntersectionObserver === "undefined") {
+      startEngine();
+    } else {
+      wakeIo = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) startEngine();
+        },
+        { rootMargin: "600px 0px" },
+      );
+      wakeIo.observe(wrap);
+      const ric = (window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      }).requestIdleCallback;
+      if (ric) idleId = ric(startEngine, { timeout: 2500 });
+      else idleTimer = window.setTimeout(startEngine, 900);
+    }
+
+    return () => {
+      disposed = true;
+      wakeIo?.disconnect();
+      if (idleId !== null) {
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleId);
+      }
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      cleanupInner?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, background, glow, warp, font, N]);

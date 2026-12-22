@@ -90,15 +90,22 @@ export function AboutPage() {
     let raf = 0
     let lastX = -9999
     let lastY = -9999
+    let rects: DOMRect[] | null = null
+
+    const invalidateRects = () => {
+      rects = null
+    }
 
     const update = () => {
       raf = 0
-      for (const card of cards) {
-        const rect = card.getBoundingClientRect()
+      if (!rects) rects = cards.map((card) => card.getBoundingClientRect())
+      const radius = 150
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i]
+        const rect = rects[i]
         const dx = Math.max(rect.left - lastX, 0, lastX - rect.right)
         const dy = Math.max(rect.top - lastY, 0, lastY - rect.bottom)
         const dist = Math.hypot(dx, dy)
-        const radius = 150
         if (dist <= radius) {
           const proximity = 1 - dist / radius
           card.style.setProperty("--spot-x", `${(lastX - rect.left).toFixed(1)}px`)
@@ -123,6 +130,7 @@ export function AboutPage() {
       }
       lastX = -9999
       lastY = -9999
+      rects = null
       for (const card of cards) {
         card.style.setProperty("--spot-o", "0")
       }
@@ -130,10 +138,14 @@ export function AboutPage() {
 
     root.addEventListener("pointermove", onMove, { passive: true })
     root.addEventListener("pointerleave", clear)
+    window.addEventListener("scroll", invalidateRects, { passive: true })
+    window.addEventListener("resize", invalidateRects, { passive: true })
     return () => {
       if (raf) window.cancelAnimationFrame(raf)
       root.removeEventListener("pointermove", onMove)
       root.removeEventListener("pointerleave", clear)
+      window.removeEventListener("scroll", invalidateRects)
+      window.removeEventListener("resize", invalidateRects)
     }
   }, [])
 

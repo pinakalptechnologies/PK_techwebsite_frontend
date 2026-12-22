@@ -47,14 +47,73 @@ export type PillarPageId = PillarTheme["id"]
 export type PillarFlightDetail = {
   id: PillarPageId
   to: string
+  direction?: "forward" | "reverse" | "home-return"
   label: string
   rect: { left: number; top: number; width: number; height: number }
+  startScale: number
+  startColor: string
+  startTextShadow: string
   fontSize: string
   fontWeight: string
   letterSpacing: string
   lineHeight: string
   fontFamily: string
   ribbon: { left: number; top: number; width: number; height: number }
+}
+
+export function triggerHomeReturn(pathname: string): boolean {
+  if (typeof window === "undefined") return false
+  if (pathname === "/") return false
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false
+
+  const page = pillarThemeByPath(pathname)
+  const title = page ? document.querySelector<HTMLElement>(".pillar-page-title") : null
+
+  if (page && title) {
+    const rect = title.getBoundingClientRect()
+    const cs = window.getComputedStyle(title)
+    const naturalW = title.offsetWidth || rect.width
+    const fontSizePx = Number.parseFloat(cs.fontSize) || 0
+    const letterSpacing = cs.letterSpacing === "normal" ? `${-0.056 * fontSizePx}px` : cs.letterSpacing
+    const detail: PillarFlightDetail = {
+      id: page.id,
+      to: "/",
+      direction: "reverse",
+      label: page.label,
+      rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      startScale: naturalW > 0 ? rect.width / naturalW : 1,
+      startColor: cs.color,
+      startTextShadow: cs.textShadow,
+      fontSize: cs.fontSize,
+      fontWeight: cs.fontWeight,
+      letterSpacing,
+      lineHeight: cs.lineHeight,
+      fontFamily: cs.fontFamily,
+      ribbon: { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight },
+    }
+    window.dispatchEvent(new CustomEvent<PillarFlightDetail>(PILLAR_FLIGHT_EVENT, { detail }))
+    return true
+  }
+
+  // Generic blur + fade-up return with left-to-right RGB ribbon sweep from any non-pillar page
+  const detail: PillarFlightDetail = {
+    id: "core",
+    to: "/",
+    direction: "home-return",
+    label: "",
+    rect: { left: 0, top: 0, width: 0, height: 0 },
+    startScale: 1,
+    startColor: "#fcfcfc",
+    startTextShadow: "none",
+    fontSize: "16px",
+    fontWeight: "500",
+    letterSpacing: "0px",
+    lineHeight: "1",
+    fontFamily: "inherit",
+    ribbon: { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight },
+  }
+  window.dispatchEvent(new CustomEvent<PillarFlightDetail>(PILLAR_FLIGHT_EVENT, { detail }))
+  return true
 }
 
 export const PILLAR_FLIGHT_EVENT = "pinakalp:pillar-flight"

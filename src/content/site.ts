@@ -923,18 +923,18 @@ export const TESTIMONIAL_PLACEHOLDERS: Testimonial[] = [
 ]
 
 export const CLIENT_LOGOS: ClientLogoSlot[] = [
-  { id: "client-01", name: "Shrusti", label: "Shrusti", sector: "", shape: "monolith", logoSrc: "/clients/shrusti.png", glowColor: "225, 38, 28", maskShape: "rect" },
-  { id: "client-02", name: "Future easy", label: "Future easy", sector: "", shape: "hex", logoSrc: "/clients/future-easy.png", glowColor: "249, 115, 22", maskShape: "square" },
-  { id: "client-03", name: "Sharda Darshan", label: "Sharda Darshan", sector: "", shape: "grid", logoSrc: "/clients/sharda-darshan.png", glowColor: "59, 130, 246", maskShape: "circle" },
-  { id: "client-04", name: "Ved Rise Ventures", label: "Ved Rise Ventures", sector: "", shape: "prism", logoSrc: "/clients/ved-rise.png", glowColor: "234, 179, 8", maskShape: "rect" },
-  { id: "client-05", name: "Aj Eventz", label: "Aj Eventz", sector: "", shape: "ring", logoSrc: "/clients/aj-eventz.png", glowColor: "217, 70, 239", maskShape: "rect" },
-  { id: "client-06", name: "APR Accessories", label: "APR Accessories", sector: "", shape: "cross", logoSrc: "/clients/apr.png", glowColor: "14, 165, 233", maskShape: "rect" },
-  { id: "client-07", name: "Ikon Pest Control", label: "Ikon Pest Control", sector: "", shape: "monolith", logoSrc: "/clients/ikon.png", glowColor: "250, 204, 21", maskShape: "rect" },
-  { id: "client-08", name: "GiftAura", label: "GiftAura", sector: "", shape: "hex", logoSrc: "/clients/giftaura.png", glowColor: "194, 164, 98", maskShape: "square" },
-  { id: "client-09", name: "Ashtarik Technology", label: "Ashtarik Technology", sector: "", shape: "grid", logoSrc: "/clients/ashtarik.png", glowColor: "16, 185, 129", maskShape: "rect" },
-  { id: "client-10", name: "Shriviz47", label: "Shriviz47", sector: "", shape: "prism", logoSrc: "/clients/shriviz47.png", glowColor: "255, 122, 0", maskShape: "square" },
+  { id: "client-01", name: "Shrusti", label: "Shrusti", sector: "", shape: "monolith", logoSrc: "/clients/shrusti.webp", glowColor: "225, 38, 28", maskShape: "rect" },
+  { id: "client-02", name: "Future easy", label: "Future easy", sector: "", shape: "hex", logoSrc: "/clients/future-easy.webp", glowColor: "249, 115, 22", maskShape: "square" },
+  { id: "client-03", name: "Sharda Darshan", label: "Sharda Darshan", sector: "", shape: "grid", logoSrc: "/clients/sharda-darshan.webp", glowColor: "59, 130, 246", maskShape: "circle" },
+  { id: "client-04", name: "Ved Rise Ventures", label: "Ved Rise Ventures", sector: "", shape: "prism", logoSrc: "/clients/ved-rise.webp", glowColor: "234, 179, 8", maskShape: "rect" },
+  { id: "client-05", name: "Aj Eventz", label: "Aj Eventz", sector: "", shape: "ring", logoSrc: "/clients/aj-eventz.webp", glowColor: "217, 70, 239", maskShape: "rect" },
+  { id: "client-06", name: "APR Accessories", label: "APR Accessories", sector: "", shape: "cross", logoSrc: "/clients/apr.webp", glowColor: "14, 165, 233", maskShape: "rect" },
+  { id: "client-07", name: "Ikon Pest Control", label: "Ikon Pest Control", sector: "", shape: "monolith", logoSrc: "/clients/ikon.webp", glowColor: "250, 204, 21", maskShape: "rect" },
+  { id: "client-08", name: "GiftAura", label: "GiftAura", sector: "", shape: "hex", logoSrc: "/clients/giftaura.webp", glowColor: "194, 164, 98", maskShape: "square" },
+  { id: "client-09", name: "Ashtarik Technology", label: "Ashtarik Technology", sector: "", shape: "grid", logoSrc: "/clients/ashtarik.webp", glowColor: "16, 185, 129", maskShape: "rect" },
+  { id: "client-10", name: "Shriviz47", label: "Shriviz47", sector: "", shape: "prism", logoSrc: "/clients/shriviz47.webp", glowColor: "255, 122, 0", maskShape: "square" },
   { id: "client-11", name: "Sai Daya Steel", label: "Sai Daya Steel", sector: "", shape: "ring" },
-  { id: "client-12", name: "hatt india", label: "hatt india", sector: "", shape: "cross", logoSrc: "/clients/hatt.png", glowColor: "14, 195, 255", maskShape: "rect" },
+  { id: "client-12", name: "hatt india", label: "hatt india", sector: "", shape: "cross", logoSrc: "/clients/hatt.webp", glowColor: "14, 195, 255", maskShape: "rect" },
 ]
 
 export type FeaturedProjectCard = {

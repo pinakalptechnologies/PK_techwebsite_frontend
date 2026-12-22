@@ -122,6 +122,18 @@ export function ServicesPage() {
     let lastNow = performance.now()
     const curRise = [0, 0, 0]
     const tgtRise = [0, 0, 0]
+    const lowerTiles = Array.from(document.querySelectorAll<HTMLElement>("[data-cascade-tile]"))
+    let scrollHeight = document.documentElement.scrollHeight
+    let deckCards: HTMLElement[] = deckCardsRef.current
+      ? Array.from(deckCardsRef.current.querySelectorAll<HTMLElement>(".deck-card"))
+      : []
+
+    const syncCachedMetrics = () => {
+      scrollHeight = document.documentElement.scrollHeight
+      if (deckCardsRef.current) {
+        deckCards = Array.from(deckCardsRef.current.querySelectorAll<HTMLElement>(".deck-card"))
+      }
+    }
 
     const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
@@ -165,7 +177,9 @@ export function ServicesPage() {
         }
 
         const [rise2, rise3, rise4] = curRise
-        const cards = Array.from(cardsWrap.querySelectorAll<HTMLElement>(".deck-card"))
+        if (deckCards.length === 0) {
+          deckCards = Array.from(cardsWrap.querySelectorAll<HTMLElement>(".deck-card"))
+        }
 
         const specs = [
           {
@@ -198,7 +212,7 @@ export function ServicesPage() {
           },
         ]
 
-        cards.forEach((card, idx) => {
+        deckCards.forEach((card, idx) => {
           const sp = specs[idx]
           if (!sp) return
           const hidden = idx > 0 && sp.rise <= 0.002
@@ -234,8 +248,7 @@ export function ServicesPage() {
       }
 
       // Act 3: Staggered lift cascade for lower tiles & footer
-      const atBottom = window.scrollY + viewH >= document.documentElement.scrollHeight - 48
-      const lowerTiles = Array.from(document.querySelectorAll<HTMLElement>("[data-cascade-tile]"))
+      const atBottom = window.scrollY + viewH >= scrollHeight - 48
       for (const el of lowerTiles) {
         if (atBottom) {
           el.style.setProperty("--cascade", "1")
@@ -258,21 +271,31 @@ export function ServicesPage() {
       if (!raf) raf = requestAnimationFrame(update)
     }
 
+    const onResize = () => {
+      syncCachedMetrics()
+      kick()
+    }
+
     const onWheelGuard = (event: WheelEvent) => {
       if (performance.now() < lockUntilRef.current) {
         event.preventDefault()
       }
     }
 
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null
+    ro?.observe(document.documentElement)
+
     update()
     window.addEventListener("scroll", kick, { passive: true })
-    window.addEventListener("resize", kick, { passive: true })
+    window.addEventListener("resize", onResize, { passive: true })
     window.addEventListener("wheel", onWheelGuard, { passive: false })
     return () => {
       if (raf) cancelAnimationFrame(raf)
       clearPhaseTimer()
+      ro?.disconnect()
       window.removeEventListener("scroll", kick)
-      window.removeEventListener("resize", kick)
+      window.removeEventListener("resize", onResize)
       window.removeEventListener("wheel", onWheelGuard)
     }
   }, [])

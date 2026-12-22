@@ -193,9 +193,12 @@ export function ScrollGradientReveal({
 
     const applyStagger = (progress: number) => {
       if (progress >= 0.999) {
-        clearStagger()
+        if (lastStaggerApplied < 0.999) clearStagger()
+        lastStaggerApplied = 1
         return
       }
+      if (Math.abs(progress - lastStaggerApplied) < 0.0005) return
+      lastStaggerApplied = progress
       for (const { el, step } of staggerItems) {
         const start = 0.04 + step * 0.14
         const span = 0.44
@@ -213,17 +216,46 @@ export function ScrollGradientReveal({
       }
     }
 
-    const getMetrics = () => {
+    let lastTrackHeight = -1
+    let lastDrawProgress = -1
+    let lastShiftY = Number.NaN
+    let lastStaggerApplied = -1
+    let lastPointerAuto = false
+    let cachedMetrics = {
+      view: 900,
+      overflow: 0,
+      travel: 900,
+      stageWidth: 1440,
+      aspect: 1.6,
+      trackTop: 0,
+    }
+
+    const measureMetrics = () => {
       const view = stage.clientHeight || window.innerHeight
       const overflow = Math.max(0, shiftEl.scrollHeight - view)
-      track.style.height = `${view * (1 + scrollLength) + overflow}px`
+      const nextHeight = Math.round(view * (1 + scrollLength) + overflow)
+      if (nextHeight !== lastTrackHeight) {
+        track.style.height = `${nextHeight}px`
+        lastTrackHeight = nextHeight
+      }
       const rect = track.getBoundingClientRect()
       const travel = Math.max(1, view * scrollLength)
       const stageWidth = stage.clientWidth || window.innerWidth
       const aspect = stageWidth / Math.max(view, 1)
       const trackTop = window.scrollY + rect.top
-      return { view, overflow, rect, travel, stageWidth, aspect, trackTop }
+      cachedMetrics = { view, overflow, travel, stageWidth, aspect, trackTop }
+      return cachedMetrics
     }
+
+    const getMetrics = () => cachedMetrics
+
+    // Apply SVG masks once instead of rewriting CSS mask properties on every scroll frame.
+    setClip(afterEl, "none")
+    afterEl.style.mask = "url(#sgr-crest-mask)"
+    afterEl.style.setProperty("-webkit-mask", "url(#sgr-crest-mask)")
+    setClip(glassEl, "none")
+    glassEl.style.mask = "url(#sgr-fog-mask)"
+    glassEl.style.setProperty("-webkit-mask", "url(#sgr-fog-mask)")
 
     const draw = (
       progress: number,
@@ -234,16 +266,32 @@ export function ScrollGradientReveal({
       stageWidth: number,
       aspect: number,
     ) => {
-      const clips = waveClips(progress, aspect, waveHeight, waveWidth, wavePosition, softness)
-      setClip(afterEl, "none")
-      afterEl.style.mask = "url(#sgr-crest-mask)"
-      afterEl.style.setProperty("-webkit-mask", "url(#sgr-crest-mask)")
-      // CSS masks do not pass pointer events through transparent regions,
-      // so keep .sgr-after inert until the clients layer has fully arrived.
-      afterEl.style.pointerEvents = progress >= 0.92 ? "auto" : "none"
-      setClip(glassEl, "none")
-      glassEl.style.mask = "url(#sgr-fog-mask)"
-      glassEl.style.setProperty("-webkit-mask", "url(#sgr-fog-mask)")
+      const clamped = clamp01(progress)
+      const past = Math.max(0, -rectTop - travel)
+      const shiftY = -Math.min(overflow, past)
+
+      const pointerAuto = clamped >= 0.92
+      if (pointerAuto !== lastPointerAuto) {
+        // CSS masks do not pass pointer events through transparent regions,
+        // so keep .sgr-after inert until the clients layer has fully arrived.
+        afterEl.style.pointerEvents = pointerAuto ? "auto" : "none"
+        lastPointerAuto = pointerAuto
+      }
+
+      const covered = clamped >= 0.999 ? "true" : "false"
+      if (track.dataset.sgrCovered !== covered) {
+        track.dataset.sgrCovered = covered
+      }
+
+      if (Math.abs(shiftY - lastShiftY) > 0.05) {
+        shiftEl.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`
+        lastShiftY = shiftY
+      }
+
+      if (Math.abs(clamped - lastDrawProgress) < 0.0005) return
+      lastDrawProgress = clamped
+
+      const clips = waveClips(clamped, aspect, waveHeight, waveWidth, wavePosition, softness)
       const bleed = 180
       const firstY = (1 - clips.outers[0]) * view
       const lastY = (1 - clips.outers[clips.outers.length - 1]) * view
@@ -274,9 +322,6 @@ export function ScrollGradientReveal({
       }
       fog += `L${(-bleed).toFixed(1)} ${firstInner.toFixed(1)} Z`
       fogPath.setAttribute("d", fog)
-
-      const past = Math.max(0, -rectTop - travel)
-      shiftEl.style.transform = `translate3d(0, ${-Math.min(overflow, past)}px, 0)`
     }
 
     const stepStagger = (now: number) => {
@@ -305,11 +350,12 @@ export function ScrollGradientReveal({
     }
 
     const layoutFromScroll = () => {
-      const { view, overflow, rect, travel, stageWidth, aspect } = getMetrics()
-      const target = clamp01(-rect.top / travel)
+      const { view, overflow, travel, stageWidth, aspect, trackTop } = getMetrics()
+      const rectTop = trackTop - window.scrollY
+      const target = clamp01(-rectTop / travel)
       shown = target
       phase = target >= 0.5 ? "clients" : "hero"
-      draw(target, view, overflow, rect.top, travel, stageWidth, aspect)
+      draw(target, view, overflow, rectTop, travel, stageWidth, aspect)
       if (!staggerId) {
         staggerShown = target
         applyStagger(target)
@@ -345,7 +391,7 @@ export function ScrollGradientReveal({
 
     const startTransition = (to: 0 | 1) => {
       if (animId) cancelAnimationFrame(animId)
-      const { trackTop, aspect } = getMetrics()
+      const { trackTop, aspect } = measureMetrics()
       const p25 = solveCrestProgress(0.25, aspect)
       animating = true
       animTo = to
@@ -373,8 +419,8 @@ export function ScrollGradientReveal({
       }
       if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return
 
-      const { rect, travel } = getMetrics()
-      const pos = -rect.top
+      const { trackTop, travel } = getMetrics()
+      const pos = window.scrollY - trackTop
 
       if (animating) {
         event.preventDefault()
@@ -405,24 +451,32 @@ export function ScrollGradientReveal({
       if (!raf) raf = requestAnimationFrame(tick)
     }
 
+    const onResize = () => {
+      measureMetrics()
+      lastDrawProgress = -1
+      kick()
+    }
+
+    measureMetrics()
     layoutFromScroll()
-    const observer = new ResizeObserver(kick)
+    const observer = new ResizeObserver(onResize)
     observer.observe(stage)
     observer.observe(shiftEl)
     window.addEventListener("wheel", onWheel, { passive: false })
     window.addEventListener("scroll", kick, { passive: true })
-    window.addEventListener("resize", kick)
+    window.addEventListener("resize", onResize)
     return () => {
       if (raf) cancelAnimationFrame(raf)
       if (animId) cancelAnimationFrame(animId)
       if (staggerId) cancelAnimationFrame(staggerId)
       delete afterEl.dataset.sgrTransitioning
+      delete track.dataset.sgrCovered
       afterEl.style.removeProperty("pointer-events")
       clearStagger()
       observer.disconnect()
       window.removeEventListener("wheel", onWheel)
       window.removeEventListener("scroll", kick)
-      window.removeEventListener("resize", kick)
+      window.removeEventListener("resize", onResize)
     }
   }, [reduce, scrollLength, waveHeight, waveWidth, wavePosition, softness, smoothness])
 

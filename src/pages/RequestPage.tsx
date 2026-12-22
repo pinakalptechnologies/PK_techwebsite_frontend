@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import { SeoHead } from "@/components/site/SeoHead"
-import { ValleyTerrainBg } from "@/components/site/ValleyTerrainBg"
+import { GLSLHills } from "@/components/ui/glsl-hills"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -142,7 +142,7 @@ export function RequestPage() {
         schemas={schemas}
       />
       <main className="sheet request-sheet">
-        <ValleyTerrainBg />
+        <GLSLHills className="request-hills-bg" />
         <div className="request-hero-inner">
           <header className="sheet-head request-split-head">
             <h1>Send a request</h1>
