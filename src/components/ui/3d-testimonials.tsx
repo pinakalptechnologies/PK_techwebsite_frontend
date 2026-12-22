@@ -99,12 +99,20 @@ function MarqueeTestimonialCard({
         : null
   const label = !isPlaceholder && item.projectId ? "Case study" : item.pillar
 
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null)
+  const showAvatar = Boolean(item.avatarSrc && failedSrc !== item.avatarSrc)
+
   return (
     <figure className={cn("pk-tcard", isPlaceholder && "is-placeholder")}>
       <div className="pk-tcard-head">
-        <div className="pk-tcard-avatar" aria-hidden={item.avatarSrc ? undefined : true}>
-          {item.avatarSrc ? (
-            <img src={item.avatarSrc} alt={item.authorName} loading="lazy" />
+        <div className="pk-tcard-avatar" aria-hidden={showAvatar ? undefined : true}>
+          {showAvatar ? (
+            <img
+              src={item.avatarSrc}
+              alt={item.authorName}
+              loading="lazy"
+              onError={() => setFailedSrc(item.avatarSrc ?? null)}
+            />
           ) : (
             <span>{isPlaceholder ? String(index + 1).padStart(2, "0") : getInitials(item.authorName, index)}</span>
           )}
