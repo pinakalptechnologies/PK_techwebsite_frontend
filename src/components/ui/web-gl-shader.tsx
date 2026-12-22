@@ -175,8 +175,11 @@ export function WebGLShader({
 
     const handleResize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
-      const width = Math.max(1, Math.round(window.innerWidth * dpr))
-      const height = Math.max(1, Math.round(window.innerHeight * dpr))
+      const parent = canvas.parentElement
+      const cssW = parent?.clientWidth || window.innerWidth
+      const cssH = parent?.clientHeight || window.innerHeight
+      const width = Math.max(1, Math.round(cssW * dpr))
+      const height = Math.max(1, Math.round(cssH * dpr))
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width
         canvas.height = height
@@ -284,6 +287,14 @@ export function WebGLShader({
       coveredObserver.observe(sgrTrack, { attributes: true, attributeFilter: ["data-sgr-covered"] })
     }
 
+    const resizeObserver =
+      canvas.parentElement && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(handleResize)
+        : null
+    if (resizeObserver && canvas.parentElement) {
+      resizeObserver.observe(canvas.parentElement)
+    }
+
     handleResize()
     draw(performance.now())
     syncLoop()
@@ -297,6 +308,7 @@ export function WebGLShader({
       if (raf) cancelAnimationFrame(raf)
       observer?.disconnect()
       coveredObserver?.disconnect()
+      resizeObserver?.disconnect()
       window.removeEventListener("resize", handleResize)
       document.removeEventListener("visibilitychange", syncLoop)
       reducedQuery.removeEventListener("change", onMotion)
@@ -307,5 +319,5 @@ export function WebGLShader({
     }
   }, [])
 
-  return <canvas ref={canvasRef} className="fixed top-0 left-0 w-full h-full block" />
+  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block pointer-events-none" />
 }

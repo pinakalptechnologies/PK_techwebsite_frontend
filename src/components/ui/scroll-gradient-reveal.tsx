@@ -123,27 +123,17 @@ export function ScrollGradientReveal({
   const maskPathRef = useRef<SVGPathElement>(null)
   const fogPathRef = useRef<SVGPathElement>(null)
   const [reduce, setReduce] = useState(false)
-  const [isCompact, setIsCompact] = useState(false)
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const compactMedia = window.matchMedia("(max-width: 1023px), (max-height: 679px)")
     const sync = () => setReduce(media.matches)
-    const syncCompact = () => setIsCompact(compactMedia.matches)
     sync()
-    syncCompact()
     media.addEventListener("change", sync)
-    compactMedia.addEventListener("change", syncCompact)
-    return () => {
-      media.removeEventListener("change", sync)
-      compactMedia.removeEventListener("change", syncCompact)
-    }
+    return () => media.removeEventListener("change", sync)
   }, [])
 
-  const disableWave = reduce || isCompact
-
   useEffect(() => {
-    if (disableWave) return
+    if (reduce) return
     const track = trackRef.current
     const stage = stageRef.current
     const afterEl = afterRef.current
@@ -423,8 +413,10 @@ export function ScrollGradientReveal({
       return Boolean(target.closest('.cmd-overlay, .mega-menu, [role="dialog"]'))
     }
 
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)")
+
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || document.body.style.overflow === "hidden" || isInsideOverlay(event.target)) {
+      if (!finePointer.matches || event.ctrlKey || document.body.style.overflow === "hidden" || isInsideOverlay(event.target)) {
         return
       }
       if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return
@@ -488,9 +480,9 @@ export function ScrollGradientReveal({
       window.removeEventListener("scroll", kick)
       window.removeEventListener("resize", onResize)
     }
-  }, [disableWave, scrollLength, waveHeight, waveWidth, wavePosition, softness, smoothness])
+  }, [reduce, scrollLength, waveHeight, waveWidth, wavePosition, softness, smoothness])
 
-  if (disableWave) {
+  if (reduce) {
     return (
       <>
         {before}
