@@ -17,52 +17,133 @@ export interface Testimonial {
  *   - About page (/about) 3D marquee
  *   - Work page (/work#<projectId>) matching case-study quote slot
  *
- * How to add real testimonials:
- *   1. Drop square photos (160x160–256x256 .webp/.jpg/.png) into:
- *      PK_frontend/public/testimonials/
- *   2. Uncomment an entry below (or add more) and fill in name, role, company,
- *      quote, and avatarSrc: "/testimonials/<filename>".
- *   3. As soon as TESTIMONIALS has 1+ item, it replaces TESTIMONIAL_PLACEHOLDERS
- *      automatically on both / and /about.
- *
- * Left empty by default so no fabricated quotes appear on /work case studies.
+ * Photos live in: PK_frontend/public/testimonials/
  */
 export const TESTIMONIALS: Testimonial[] = [
-  // {
-  //   id: "testimonial-01",
-  //   authorName: "Full Name",
-  //   role: "Founder",
-  //   company: "Company Name",
-  //   handle: "@company", // optional; omit to show "role · company"
-  //   pillar: "software", // optional: "software" | "ai" | "data" | "security"
-  //   projectId: "steel-erp", // optional: "steel-erp" | "elfoxis" | "vedrise-crm" | "ai-agents" | "market-etl"
-  //   clientLogoId: "client-01", // optional: matches CLIENT_LOGOS[].id in site.ts
-  //   avatarSrc: "/testimonials/testimonial-01.webp", // optional; falls back to initials
-  //   quote: "Approved client quote goes here.",
-  // },
-  // {
-  //   id: "testimonial-02",
-  //   authorName: "Full Name",
-  //   role: "Role",
-  //   company: "Company Name",
-  //   pillar: "ai",
-  //   avatarSrc: "/testimonials/testimonial-02.webp",
-  //   quote: "Approved client quote goes here.",
-  // },
-  // {
-  //   id: "testimonial-03",
-  //   authorName: "Full Name",
-  //   role: "Role",
-  //   company: "Company Name",
-  //   pillar: "data",
-  //   avatarSrc: "/testimonials/testimonial-03.webp",
-  //   quote: "Approved client quote goes here.",
-  // },
+  {
+    id: "deepak-sai-daya",
+    authorName: "Deepak P.",
+    role: "Chief of Management",
+    company: "Sai Daya Steel",
+    pillar: "software",
+    projectId: "steel-erp",
+    clientLogoId: "client-11",
+    avatarSrc: "/testimonials/deepak-p.webp",
+    quote:
+      "Before this system, tracking raw material, floor approvals, and dispatch across plants meant reconciling spreadsheets every evening. Having everyone work off one shared screen closed the gaps quickly and gave management numbers we can actually trust.",
+  },
+  {
+    id: "deepak-shrusti",
+    authorName: "Deepak P.",
+    role: "Chief of Management",
+    company: "Shrusti",
+    pillar: "software",
+    clientLogoId: "client-01",
+    avatarSrc: "/testimonials/deepak-p.webp",
+    quote:
+      "Working with Pinakalp a second time was just as straightforward as the first. They picked up our store operations fast, kept the interface simple for staff handling stock and billing daily, and shipped cleanly without needing constant chasing.",
+  },
+  {
+    id: "dhruwin-ashtarik",
+    authorName: "Dhruwin M.",
+    role: "Technical Operations Lead",
+    company: "Ashtarik Technology",
+    pillar: "security",
+    clientLogoId: "client-09",
+    avatarSrc: "/testimonials/dhruwin-m.webp",
+    quote:
+      "Pinakalp treats architecture, APIs, and deployment like real systems engineering instead of quick patches. Everything was well structured, documented cleanly, and ready for our team to maintain from day one.",
+  },
+  {
+    id: "tushar-vedrise",
+    authorName: "Tushar S.",
+    role: "CEO",
+    company: "Vedrise Ventures",
+    pillar: "software",
+    projectId: "vedrise-crm",
+    clientLogoId: "client-04",
+    avatarSrc: "/testimonials/tushar-s.webp",
+    quote:
+      "We did not want a bloated off-the-shelf CRM packed with tabs nobody opens. Pinakalp built ours around how our team actually qualifies leads and handles follow-ups, so adoption took days rather than months.",
+  },
+  {
+    id: "ansh-sharda-darshan",
+    authorName: "Ansh S.",
+    role: "Sales Manager",
+    company: "Sharda Darshan",
+    pillar: "software",
+    clientLogoId: "client-03",
+    avatarSrc: "/testimonials/ansh-s.webp",
+    quote:
+      "Tracking inquiries, unit availability, and follow-up calls used to be split across notebooks and WhatsApp chats. Moving our sales pipeline and inventory into one CRM/ERP setup kept leads from slipping through the cracks on busy weekends.",
+  },
+  {
+    id: "prashant-bhayander-ngo",
+    authorName: "Prashant J.",
+    role: "Program Coordinator",
+    company: "Bhayander NGO",
+    pillar: "software",
+    avatarSrc: "/testimonials/prashant-j.webp",
+    quote:
+      "Logging surplus food pickups, quantities, and drop-off points on paper made routing and donor reporting slow. The food wastage tracking system keeps every drive organized and cuts down losses between collection and distribution.",
+  },
+  {
+    id: "dheeraj-ikon",
+    authorName: "Dheeraj U.",
+    role: "Operations Director",
+    company: "iKON Pest Control Service",
+    pillar: "security", // Marketing & SEO Tech sits under the Security pillar
+    clientLogoId: "client-07",
+    avatarSrc: "/testimonials/dheeraj-u.webp",
+    quote:
+      "Most SEO teams just sent over keyword spreadsheets we could barely use. Pinakalp set up AI-driven search workflows focused on local service intent, bringing in steadier inquiries from people ready to book.",
+  },
+  {
+    id: "naina-freelancer",
+    authorName: "Naina B.",
+    role: "Independent Consultant",
+    company: "Freelancer",
+    pillar: "security",
+    avatarSrc: "/testimonials/naina-b.webp",
+    quote:
+      "Handling client data alongside AI tools on my own made security feel overwhelming. Pinakalp locked down my accounts, put sensible AI guardrails in place, and explained everything plainly without slowing down my day-to-day work.",
+  },
+  {
+    id: "ruchika-fitness",
+    authorName: "Ruchika P.",
+    role: "Fitness & Performance Coach",
+    company: "Independent Practice",
+    pillar: "ai",
+    avatarSrc: "/testimonials/ruchika-p.webp",
+    quote:
+      "Building custom training plans from scratch for every client used to take up my evenings. The AI workout tool tailors sessions to each client’s goals, equipment, and progress while still letting me review and adjust every plan.",
+  },
+  {
+    id: "michel-apr",
+    authorName: "Michel D.",
+    role: "Head of Operations & Security",
+    company: "APR Mobile Accessories",
+    pillar: "security",
+    clientLogoId: "client-06",
+    avatarSrc: "/testimonials/michel-d.webp",
+    quote:
+      "After a data breach scare, we needed clear priorities and locked-down systems—not panic. They audited our weak points, tightened access controls, and set up practical monitoring so the business runs with real confidence.",
+  },
+  {
+    id: "tejal-hatt",
+    authorName: "Tejal O.",
+    role: "Head of Growth",
+    company: "Hatt Global",
+    pillar: "data",
+    clientLogoId: "client-12",
+    avatarSrc: "/testimonials/tejal-o.webp",
+    quote:
+      "Manual outreach and tracking were eating hours out of every week. Automating our lead preparation, routing, and cold outreach sequences freed the team to focus on live conversations instead of spreadsheets.",
+  },
 ]
 
 /**
- * Placeholder slots rendered inside the 3D vertical marquee on / and /about
- * while TESTIMONIALS is empty.
+ * Fallback placeholder slots rendered only if TESTIMONIALS is emptied.
  */
 export const TESTIMONIAL_PLACEHOLDERS: Testimonial[] = [
   {
