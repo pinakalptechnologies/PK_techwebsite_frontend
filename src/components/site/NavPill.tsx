@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
-import { ArrowLeft, ArrowUpRight, Plus, Search, X } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, ChevronDown, Plus, Search, X } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 
 import { triggerHomeReturn } from "@/content/pillarThemes"
@@ -87,6 +87,7 @@ export function NavPill() {
   const location = useLocation()
   const containerRef = useRef<HTMLDivElement>(null)
   const [activeState, setActiveState] = useState<{ path: string; key: string } | null>(null)
+  const [mobileAccordion, setMobileAccordion] = useState<MegaMenuKey | null>("services")
   const [scrolled, setScrolled] = useState(false)
 
   const openKey = activeState?.path === location.pathname ? activeState.key : null
@@ -151,6 +152,18 @@ export function NavPill() {
     }
   }, [openKey])
 
+  useEffect(() => {
+    if (!mobileOpen || typeof document === "undefined") return
+    const prevBodyOverflow = document.body.style.overflow
+    const prevHtmlOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = "hidden"
+    document.documentElement.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = prevBodyOverflow
+      document.documentElement.style.overflow = prevHtmlOverflow
+    }
+  }, [mobileOpen])
+
   function toggleMenu(key: string) {
     setActiveState((current) =>
       current?.path === location.pathname && current.key === key
@@ -185,7 +198,16 @@ export function NavPill() {
   ]
 
   return (
-    <div ref={containerRef} className={scrolled ? "nav-bar is-scrolled" : "nav-bar"}>
+    <div
+      ref={containerRef}
+      className={[
+        "nav-bar",
+        scrolled ? "is-scrolled" : "",
+        mobileOpen ? "is-mobile-open" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div className="nav-shell">
         <Link className="nav-brand" to="/" onClick={handleHomeClick}>
           <span className="nav-brand-dot" aria-hidden="true" />
@@ -458,32 +480,144 @@ export function NavPill() {
       ) : null}
 
       {mobileOpen ? (
-        <nav id="site-nav" className="nav-panel" aria-label="Mobile navigation">
-          <Link to="/" onClick={handleHomeClick}>
-            Home
-          </Link>
-          <Link to="/work" onClick={closeMenus}>
-            Portfolio
-          </Link>
-          <Link to="/services" onClick={closeMenus}>
-            Services (4 Pillars)
-          </Link>
-          <Link to="/security#cloud-devops-networking" onClick={closeMenus}>
-            Technologies
-          </Link>
-          <Link to="/about" onClick={closeMenus}>
-            About
-          </Link>
-          <button type="button" className="nav-search-btn" onClick={openSearch}>
-            <span>Search</span>
-            <Search size={14} aria-hidden="true" />
-          </button>
-          {onRequestPage ? null : (
-            <Link className="talk" to="/request" onClick={closeMenus}>
-              Start a Project
-            </Link>
-          )}
-        </nav>
+        <div
+          className="nav-drawer-backdrop"
+          role="presentation"
+          onClick={closeMenus}
+        >
+          <nav
+            id="site-nav"
+            className="nav-panel"
+            aria-label="Mobile navigation"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="nav-drawer-head">
+              <Link className="nav-brand" to="/" onClick={handleHomeClick}>
+                <span className="nav-brand-dot" aria-hidden="true" />
+                <span className="nav-brand-text">
+                  <strong>Pinakalp</strong>
+                  <small className="mono-tag">TECHNOLOGIES</small>
+                </span>
+              </Link>
+              <button
+                type="button"
+                className="nav-drawer-close"
+                aria-label="Close navigation menu"
+                onClick={closeMenus}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="nav-drawer-scroll">
+              <button type="button" className="nav-search-btn nav-drawer-search" onClick={openSearch}>
+                <span>Search 13 domains &amp; 115 services</span>
+                <Search size={16} aria-hidden="true" />
+              </button>
+
+              <Link className="nav-drawer-link" to="/" onClick={handleHomeClick}>
+                <span>Home</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+
+              <div className="nav-drawer-accordion">
+                <button
+                  type="button"
+                  className={mobileAccordion === "services" ? "nav-drawer-acc-btn is-open" : "nav-drawer-acc-btn"}
+                  aria-expanded={mobileAccordion === "services"}
+                  onClick={() => setMobileAccordion((c) => (c === "services" ? null : "services"))}
+                >
+                  <span>Services (4 Pillars · 13 Sectors)</span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
+                {mobileAccordion === "services" ? (
+                  <div className="nav-drawer-acc-body">
+                    <Link className="nav-drawer-subhead" to="/services" onClick={closeMenus}>
+                      <span>All Services Directory</span>
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </Link>
+                    {executivePillars.map((pillar) => {
+                      const pillarDomains = domains.filter((d) => d.pillarSlug === pillar.slug)
+                      const pillarPath = pillarPathForSlug(pillar.slug)
+                      return (
+                        <div key={pillar.slug} className="nav-drawer-pillar">
+                          <Link className="nav-drawer-pillar-title" to={pillarPath} onClick={closeMenus}>
+                            {pillar.title.toUpperCase()}
+                          </Link>
+                          <ul>
+                            {pillarDomains.map((dom) => (
+                              <li key={dom.id}>
+                                <Link to={`${pillarPath}#${dom.id}`} onClick={closeMenus}>
+                                  <span>{dom.shortTitle}</span>
+                                  <span className="nav-drawer-count mono-tag">{dom.services.length}</span>
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="nav-drawer-accordion">
+                <button
+                  type="button"
+                  className={mobileAccordion === "portfolio" ? "nav-drawer-acc-btn is-open" : "nav-drawer-acc-btn"}
+                  aria-expanded={mobileAccordion === "portfolio"}
+                  onClick={() => setMobileAccordion((c) => (c === "portfolio" ? null : "portfolio"))}
+                >
+                  <span>Portfolio</span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
+                {mobileAccordion === "portfolio" ? (
+                  <div className="nav-drawer-acc-body">
+                    {PORTFOLIO_LINKS.map((item) => (
+                      <Link key={item.label} className="nav-drawer-sublink" to={item.to} onClick={closeMenus}>
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="nav-drawer-accordion">
+                <button
+                  type="button"
+                  className={mobileAccordion === "technologies" ? "nav-drawer-acc-btn is-open" : "nav-drawer-acc-btn"}
+                  aria-expanded={mobileAccordion === "technologies"}
+                  onClick={() => setMobileAccordion((c) => (c === "technologies" ? null : "technologies"))}
+                >
+                  <span>Technologies</span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
+                {mobileAccordion === "technologies" ? (
+                  <div className="nav-drawer-acc-body">
+                    {TECH_CATEGORIES.map((cat) => (
+                      <Link key={cat.title} className="nav-drawer-sublink" to={cat.to} onClick={closeMenus}>
+                        {cat.title}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
+              <Link className="nav-drawer-link" to="/about" onClick={closeMenus}>
+                <span>About</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {onRequestPage ? null : (
+              <div className="nav-drawer-foot">
+                <Link className="talk" to="/request" onClick={closeMenus}>
+                  Start a Project
+                </Link>
+              </div>
+            )}
+          </nav>
+        </div>
       ) : null}
     </div>
   )

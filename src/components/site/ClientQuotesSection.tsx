@@ -36,7 +36,8 @@ export function ClientQuotesSection({
     if (!section || hasPlayedRef.current) return
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced) {
+    const smallViewport = window.innerWidth < 480 || window.innerHeight < 520
+    if (reduced || smallViewport) {
       hasPlayedRef.current = true
       return
     }

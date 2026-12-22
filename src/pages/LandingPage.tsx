@@ -135,16 +135,24 @@ export function LandingPage() {
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
   const [reduceMotion, setReduceMotion] = useState(false)
+  const [finePointer, setFinePointer] = useState(true)
 
   const heroSectionRef = useRef<HTMLElement>(null)
   const heroTitleRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const pointerMedia = window.matchMedia("(hover: hover) and (pointer: fine)")
     const sync = () => setReduceMotion(media.matches)
+    const syncPointer = () => setFinePointer(pointerMedia.matches)
     sync()
+    syncPointer()
     media.addEventListener("change", sync)
-    return () => media.removeEventListener("change", sync)
+    pointerMedia.addEventListener("change", syncPointer)
+    return () => {
+      media.removeEventListener("change", sync)
+      pointerMedia.removeEventListener("change", syncPointer)
+    }
   }, [])
 
   const ribbonFocus: RibbonFocus =
@@ -265,6 +273,7 @@ export function LandingPage() {
           before={
             <section ref={heroSectionRef} className="hero-exec" aria-labelledby="hero-exec-title">
               <WebGLShader focus={ribbonFocus} tighten={tighten} />
+              <div className="hero-exec-scrim" aria-hidden="true" />
               <div className="hero-exec-top">
                 <h1 ref={heroTitleRef} id="hero-exec-title" className="hero-exec-display">
                   <span className="hero-exec-row">
@@ -418,7 +427,7 @@ export function LandingPage() {
                         onFocus={() => setHoveredClientId(slot.id)}
                         onBlur={() => setHoveredClientId(null)}
                       >
-                        {isHov ? (
+                        {isHov && finePointer ? (
                           <ClientTileCanvas
                             active={true}
                             color={slot.glowColor}

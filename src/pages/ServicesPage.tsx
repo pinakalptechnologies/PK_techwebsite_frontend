@@ -112,7 +112,8 @@ export function ServicesPage() {
   useEffect(() => {
     if (typeof window === "undefined") return
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced) {
+    const compact = window.matchMedia("(max-width: 1023px), (max-height: 679px)").matches
+    if (reduced || compact) {
       setDeckPhase("matrix")
       phaseRef.current = "matrix"
       return

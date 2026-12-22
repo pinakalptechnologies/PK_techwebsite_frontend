@@ -23,8 +23,9 @@ function EdgeFlareVeil() {
 
     const check = () => {
       raf = 0
-      const remaining = scrollHeight - (window.scrollY + window.innerHeight)
-      const next = window.scrollY > 40 && remaining > 130
+      const vh = window.innerHeight || 0
+      const remaining = scrollHeight - (window.scrollY + vh)
+      const next = vh >= 560 && window.scrollY > 40 && remaining > 220
       setVisible((prev) => (prev === next ? prev : next))
     }
 

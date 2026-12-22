@@ -43,6 +43,26 @@ export function ServicesDial({
   const [arrowWave, setArrowWave] = useState(false)
   const [dialPhase, setDialPhase] = useState<DialPhase>("orbit")
   const [invertMap, setInvertMap] = useState<Record<string, InvertDelta>>({})
+  const [isCompact, setIsCompact] = useState(false)
+  const [radiusPx, setRadiusPx] = useState(490)
+  const railRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const mq = window.matchMedia("(max-width: 1023px), (max-height: 679px)")
+    const sync = () => {
+      setIsCompact(mq.matches)
+      const nextR = Math.round(Math.min(490, window.innerWidth * 0.38, window.innerHeight * 0.56))
+      setRadiusPx(Math.max(240, nextR))
+    }
+    sync()
+    mq.addEventListener("change", sync)
+    window.addEventListener("resize", sync, { passive: true })
+    return () => {
+      mq.removeEventListener("change", sync)
+      window.removeEventListener("resize", sync)
+    }
+  }, [])
 
   const total = domains.length
   const activeIdx = mod(Math.round(renderSlot), total)
@@ -74,7 +94,7 @@ export function ServicesDial({
 
   // Table -> Circular Dial FLIP morph when scrolling down from the 4-column sector matrix
   useEffect(() => {
-    if (typeof window === "undefined" || suppressMorph) return
+    if (typeof window === "undefined" || suppressMorph || isCompact) return
     const sec = sectionRef.current
     const track = document.getElementById("dial-curtain-track")
     if (!sec || !track) return
@@ -155,7 +175,7 @@ export function ServicesDial({
       observer.disconnect()
       clearMorphTimers()
     }
-  }, [suppressMorph, total])
+  }, [suppressMorph, isCompact, total])
 
   // Smooth slot tween. Page scroll owns the dial so the pin is not a wheel trap.
   useEffect(() => {
@@ -184,11 +204,19 @@ export function ServicesDial({
     return () => {
       if (raf) cancelAnimationFrame(raf)
     }
-  }, [])
+  }, [isCompact])
+
+  useEffect(() => {
+    if (!isCompact || !railRef.current) return
+    const activeBtn = railRef.current.querySelector<HTMLElement>(`[data-rail-idx="${activeIdx}"]`)
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" })
+    }
+  }, [isCompact, activeIdx])
 
   // Left half rotates the dial and holds the page. Right half scrolls the page and leaves the dial still.
   useEffect(() => {
-    if (typeof window === "undefined") return
+    if (typeof window === "undefined" || isCompact) return
     const dialEl = dialHalfRef.current
     if (!dialEl) return
     let lastStep = 0
@@ -213,7 +241,15 @@ export function ServicesDial({
     return () => {
       dialEl.removeEventListener("wheel", onLeftWheel)
     }
-  }, [])
+  }, [isCompact])
+
+  useEffect(() => {
+    if (!isCompact || !railRef.current) return
+    const activeBtn = railRef.current.querySelector<HTMLElement>(`[data-rail-idx="${activeIdx}"]`)
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" })
+    }
+  }, [isCompact, activeIdx])
 
   function rotateBy(delta: number) {
     settleOrbitImmediately()
@@ -242,11 +278,11 @@ export function ServicesDial({
   const offsets = dialPhase === "orbit" ? ORBIT_OFFSETS : MORPH_OFFSETS
 
   return (
-    <div id="dial-curtain-track" className="dial-curtain-wrap">
+    <div id="dial-curtain-track" className={`dial-curtain-wrap${isCompact ? " is-compact" : ""}`}>
       <section
         ref={sectionRef}
         id="dial-services"
-        className={`dial-section is-${dialPhase}${isMinimal ? " is-minimal" : ""}`}
+        className={`dial-section is-${dialPhase}${isMinimal ? " is-minimal" : ""}${isCompact ? " is-compact" : ""}`}
         aria-label="Our services orbital directory"
       >
         <div className="dial-inner">
@@ -254,6 +290,83 @@ export function ServicesDial({
             <h2>OUR SERVICES</h2>
           </div>
 
+          {isCompact ? (
+            <div className="dial-mobile-layout">
+              <div
+                ref={railRef}
+                className="dial-mobile-rail"
+                role="tablist"
+                aria-label="Service domains selector"
+              >
+                {domains.map((domain, idx) => {
+                  const selected = idx === activeIdx
+                  return (
+                    <button
+                      key={domain.id}
+                      type="button"
+                      role="tab"
+                      data-rail-idx={idx}
+                      aria-selected={selected}
+                      className={selected ? "dial-rail-pill is-active" : "dial-rail-pill"}
+                      onClick={() => snapToSlot(idx)}
+                    >
+                      <span className="mono-tag dial-rail-num">{String(idx + 1).padStart(2, "0")}</span>
+                      <span>{domain.shortTitle}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="dial-controls dial-mobile-controls">
+                <button
+                  type="button"
+                  className="dial-step-btn"
+                  aria-label="Previous service domain"
+                  onClick={() => rotateBy(-1)}
+                >
+                  <ArrowUp size={15} />
+                </button>
+                <span className="mono-tag dial-count">
+                  {activeNum} / {String(total).padStart(2, "0")}
+                </span>
+                <button
+                  type="button"
+                  className="dial-step-btn"
+                  aria-label="Next service domain"
+                  onClick={() => rotateBy(1)}
+                >
+                  <ArrowDown size={15} />
+                </button>
+              </div>
+
+              <div className="dial-mobile-card obsidian-surface">
+                <p className="dial-sector-tag mono-tag">
+                  {activeNum} · {activeDomain.pillar.toUpperCase()} · {activeDomain.services.length} SERVICES
+                </p>
+                <h3>{activeDomain.name}</h3>
+                <p className="dial-detail-desc">
+                  {viewMode === "executive" ? activeDomain.definition : activeDomain.technicalNotes}
+                </p>
+                <p className="dial-prereq mono-tag">
+                  Includes: {previewNames.join(" · ")}
+                </p>
+                <div className="dial-actions">
+                  <Link className="dial-window-cta" to={activeDomainHref}>
+                    <span className="dial-window-label">OPEN SERVICES</span>
+                    <span className="dial-window-circle" aria-hidden="true">
+                      <ArrowUpRight size={15} />
+                    </span>
+                  </Link>
+                  <Link
+                    className="dial-scope-link"
+                    to={`/request?service=${encodeURIComponent(activeDomain.name)}`}
+                  >
+                    Scope this domain
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
           <div className="dial-split">
             {/* Left Zone: intercepts wheel events to rotate smoothly through all 13 sectors */}
             <div className="dial-left-col">
@@ -294,7 +407,7 @@ export function ServicesDial({
                     const rel = slot - renderSlot
                     const angleDeg = rel * 8.6
                     const rad = (angleDeg * Math.PI) / 180
-                    const radius = 490
+                    const radius = radiusPx
                     const tx = (Math.cos(rad) - 1) * radius
                     const ty = Math.sin(rad) * radius
                     const rot = angleDeg * 0.9
@@ -419,6 +532,7 @@ export function ServicesDial({
               )}
             </div>
           </div>
+          )}
         </div>
       </section>
     </div>

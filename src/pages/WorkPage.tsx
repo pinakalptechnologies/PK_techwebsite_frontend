@@ -96,7 +96,7 @@ export function WorkPage() {
               <h3>Operational problem</h3>
               <p>{study.problem}</p>
               <h3>{viewMode === "executive" ? "Operational flow" : "System architecture"}</h3>
-              <div className="proof-visual" aria-hidden="true">
+              <div className="proof-visual proof-visual-desktop" aria-hidden="true">
                 <svg className="proof-svg-frame" viewBox="0 0 920 172" fill="none">
                   <line x1="120" y1="86" x2="800" y2="86" stroke="rgba(252,252,252,0.16)" strokeWidth="1.5" />
                   <line
@@ -124,7 +124,7 @@ export function WorkPage() {
                           x="16"
                           y="28"
                           fill="rgba(255,255,255,0.62)"
-                          fontSize="11"
+                          fontSize="11.5"
                           fontFamily="JetBrains Mono, monospace"
                         >
                           {`0${idx + 1} / LAYER`}
@@ -157,6 +157,15 @@ export function WorkPage() {
                   })}
                 </svg>
               </div>
+              <ol className="proof-visual-mobile" aria-label={viewMode === "executive" ? "Operational flow layers" : "System architecture layers"}>
+                {layers.map(([title, detail], idx) => (
+                  <li key={title}>
+                    <span className="mono-tag">{`0${idx + 1} / LAYER`}</span>
+                    <strong>{title}</strong>
+                    <p>{detail}</p>
+                  </li>
+                ))}
+              </ol>
               <h3>Core modules</h3>
               <ul className="service-tags light-tags">
                 {study.modules.map((item) => (
