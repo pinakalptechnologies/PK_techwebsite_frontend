@@ -4495,8 +4495,7 @@ html:has(.site) body {
 .pillar-page .twin-pill-label,
 .pillar-page .twin-pill-circle,
 .deck-card,
-.proof-subcard,
-.client-cell {
+.proof-subcard {
   --spot-x: 50%;
   --spot-y: 40%;
   --spot-o: 0;
@@ -4512,8 +4511,7 @@ html:has(.site) body {
 .pillar-page .twin-pill-label::after,
 .pillar-page .twin-pill-circle::after,
 .deck-card::after,
-.proof-subcard::after,
-.client-cell::after {
+.proof-subcard::after {
   content: none;
 }
 
@@ -5784,10 +5782,6 @@ html:has(.site) body {
   clip-path: inset(100% 0 0 0);
 }
 
-.sgr-after[data-sgr-transitioning="true"] .client-cell {
-  transition: border-color 0.24s ease, color 0.24s ease, box-shadow 0.28s ease;
-}
-
 .sgr-after-shift {
   will-change: transform;
 }
@@ -5850,252 +5844,12 @@ html:has(.site) body {
 
 /* 2. Client Logos Grid (img 1 + img 2: separated tiles, dynamic header, canvas contour lines) */
 .clients-section {
-  width: 100%;
-  padding: clamp(128px, 18vh, 210px) clamp(24px, 2.6vw, 48px) clamp(56px, 8vh, 96px);
-  background: #000000;
-}
-
-.clients-inner {
-  width: min(1440px, 100%);
-  width: min(1880px, 100%);
-  margin: 0 auto;
-}
-
-.clients-eyebrow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4ch;
-  min-height: 1.4em;
-  font-size: clamp(34px, 4vw, 56px);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  margin-bottom: 28px;
-}
-
-.clients-eyebrow-muted {
-  color: #fcfcfc;
-  font-weight: 800;
-}
-
-.clients-eyebrow-count {
-  font-style: italic;
-  font-weight: 700;
-  color: rgba(252, 252, 252, 0.56);
-}
-
-.clients-roll-window {
-  display: inline-grid;
-  align-items: center;
-  overflow: hidden;
-  height: 1.24em;
-  line-height: 1.18;
-  padding-right: 0.16em;
-  vertical-align: bottom;
-}
-
-.clients-roll-item {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.22em;
-  color: rgba(252, 252, 252, 0.56);
-  font-style: italic;
-  font-weight: 700;
-  white-space: nowrap;
-  will-change: transform, opacity, filter;
-}
-
-.clients-roll-item.is-colored {
-  color: rgb(var(--client-glow));
-  text-shadow: 0 0 22px rgba(var(--client-glow), 0.38);
-}
-
-.clients-roll-item em {
-  font-style: italic;
-  font-weight: 700;
-}
-
-.clients-roll-item.is-rolling-out {
-  animation: clients-roll-out 0.52s cubic-bezier(0.38, 0.02, 0.12, 1) forwards;
-}
-
-.clients-roll-item.is-rolling-in {
-  animation: clients-roll-in 0.52s cubic-bezier(0.38, 0.02, 0.12, 1) forwards;
-}
-
-@keyframes clients-roll-out {
-  from {
-    transform: translate3d(0, 0%, 0);
-    opacity: 1;
-    filter: blur(0px);
-  }
-
-  to {
-    transform: translate3d(0, -108%, 0);
-    opacity: 0;
-    filter: blur(3px);
-  }
-}
-
-@keyframes clients-roll-in {
-  from {
-    transform: translate3d(0, 108%, 0);
-    opacity: 0.15;
-    filter: blur(3px);
-  }
-
-  to {
-    transform: translate3d(0, 0%, 0);
-    opacity: 1;
-    filter: blur(0px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .clients-roll-item.is-rolling-out,
-  .clients-roll-item.is-rolling-in {
-    animation: none;
-  }
-}
-
-.clients-eyebrow-active {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #fcfcfc;
-  font-weight: 800;
-  opacity: 0;
-  transform: translate3d(-6px, 0, 0);
-  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.clients-eyebrow-active.is-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
-.clients-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.client-cell {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 122px;
-  padding: 20px 22px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 0;
-  background: #090d16;
-  color: rgba(252, 252, 252, 0.68);
-  transition: border-color 0.24s ease, opacity 0.24s ease, color 0.24s ease, box-shadow 0.28s ease;
-}
-
-.client-tile-canvas {
-  position: absolute;
-  inset: 0;
+  align-content: center;
   width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 1;
-  animation: client-canvas-in 0.24s ease both;
-}
-
-@keyframes client-canvas-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-.client-cell-content {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  transition: filter 0.24s ease;
-}
-
-.client-cell.is-hovered {
-  border-color: rgba(var(--client-glow, 255, 255, 255), 0.42);
-  color: #fcfcfc;
-  box-shadow:
-    inset 0 0 36px rgba(var(--client-glow, 255, 255, 255), 0.14),
-    0 0 26px rgba(var(--client-glow, 255, 255, 255), 0.25);
-}
-
-.client-cell.is-hovered .client-cell-content {
-  filter: drop-shadow(0 0 12px rgba(var(--client-glow, 255, 255, 255), 0.25));
-}
-
-.client-logo-img {
-  max-width: min(198px, 74%);
-  max-height: 58px;
-  width: auto;
-  height: auto;
-  margin: auto;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-  user-select: none;
-  pointer-events: none;
-  filter: grayscale(100%) brightness(0.9) contrast(1.04);
-  opacity: 0.78;
-  transition: filter 0.28s ease, opacity 0.28s ease, transform 0.28s ease;
-}
-
-.client-cell.is-hovered .client-logo-img {
-  filter:
-    grayscale(0%) saturate(1.45) brightness(1.08) drop-shadow(0 0 16px rgba(var(--client-glow, 255, 255, 255), 0.28));
-  opacity: 1;
-  transform: scale(1.04);
-}
-
-.client-cell.is-hovered .client-sector {
-  color: rgba(252, 252, 252, 0.72);
-}
-
-.client-cell.is-dimmed {
-  opacity: 0.35;
-}
-
-.logo-mark-svg {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-}
-
-.client-cell-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.client-label {
-  font-size: 14px;
-  font-weight: 560;
-  letter-spacing: -0.015em;
-}
-
-.client-sector {
-  font-size: 10px;
-  color: rgba(252, 252, 252, 0.42);
+  min-height: 100dvh;
+  padding: 96px clamp(24px, 2.6vw, 48px) 72px;
+  background: #000000;
 }
 
 /* 3. Featured Projects — Full-Bleed Interactive Warp Carousel (no bars blocking glow) */
@@ -7539,10 +7293,6 @@ html:has(.site) body {
     transform-origin: left center !important;
   }
 
-  .clients-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .featured-deck-stage {
     min-height: auto;
   }
@@ -7598,16 +7348,11 @@ html:has(.site) body {
   }
 
   .clients-section {
-    padding: 96px 20px 48px;
+    padding: 76px 20px 20px;
   }
 
   .impact-faq-section {
     padding: 48px 20px;
-  }
-
-  .clients-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
   }
 
   .footer-upper-grid {
@@ -9386,5 +9131,34 @@ html:has(.site) body {
   .engagements a:hover,
   .footer-col ul a:hover {
     transform: none;
+  }
+}
+
+/* Phones: hero words stack on the left; LandingPage sizes them so the widest fills 80% of the screen. */
+@media (max-width: 640px) {
+  .hero-exec-display {
+    gap: clamp(4px, 1.2vh, 12px);
+  }
+
+  .hero-exec-row {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: clamp(4px, 1.2vh, 12px);
+  }
+}
+
+/* Touch screens: a tapped or auto-lit hero word shows the desktop hover effect. */
+@media (hover: none) {
+  .hero-pillar-word.is-hovered {
+    transform: scale(1.12);
+  }
+
+  .hero-pillar-word.is-dimmed {
+    opacity: 0.52;
+    transform: scale(0.90);
+  }
+
+  .hero-exec-row:first-child>.hero-pillar-word.is-hovered+.hero-pillar-word.is-dimmed {
+    transform: scale(0.90);
   }
 }

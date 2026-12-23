@@ -189,6 +189,7 @@ export function GLSLHills({
     let raf = 0
     let disposed = false
     let inView = true
+    let compiled = false
 
     const resize = () => {
       if (disposed) return
@@ -205,7 +206,7 @@ export function GLSLHills({
       renderer.render(scene, camera)
     }
 
-    const shouldRun = () => !disposed && !reduced && inView && document.visibilityState === "visible"
+    const shouldRun = () => compiled && !disposed && !reduced && inView && document.visibilityState === "visible"
 
     const renderLoop = () => {
       raf = 0
@@ -235,8 +236,13 @@ export function GLSLHills({
       window.addEventListener("resize", resize)
       document.addEventListener("visibilitychange", syncLoop)
       resize()
-      render()
-      syncLoop()
+      // Compiling inside the first render() would freeze the page while it opens.
+      void renderer.compileAsync(scene, camera).then(() => {
+        if (disposed) return
+        compiled = true
+        render()
+        syncLoop()
+      })
     }
 
     init()

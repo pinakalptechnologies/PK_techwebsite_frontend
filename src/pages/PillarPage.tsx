@@ -3,10 +3,8 @@ import { ArrowUpRight } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 
 import { SeoHead } from "@/components/site/SeoHead"
-import { PILLAR_ASSEMBLED_EVENT, peekPillarAssembly, pillarThemeByPath, takePillarAssembly } from "@/content/pillarThemes"
+import { PILLAR_ASSEMBLED_EVENT, peekPillarAssembly, peekPillarAssemblySettled, pillarThemeByPath, takePillarAssembly } from "@/content/pillarThemes"
 import { SITE_URL, domains, executivePillars, serviceSlug } from "@/content/site"
-
-const MAX_FIRST_ROW_TRACED = 4
 
 export function PillarPage() {
   const location = useLocation()
@@ -14,13 +12,16 @@ export function PillarPage() {
   const rootRef = useRef<HTMLElement>(null)
   const [assembling, setAssembling] = useState(() => {
     if (typeof window === "undefined") return false
-    return peekPillarAssembly()
+    return peekPillarAssembly() && !peekPillarAssemblySettled()
   })
   const [pulsedId, setPulsedId] = useState<string | null>(null)
 
   useEffect(() => {
     if (peekPillarAssembly()) takePillarAssembly()
-    const done = () => setAssembling(false)
+    if (peekPillarAssemblySettled()) setAssembling(false)
+    const done = () => {
+      setAssembling(false)
+    }
     window.addEventListener(PILLAR_ASSEMBLED_EVENT, done)
     return () => window.removeEventListener(PILLAR_ASSEMBLED_EVENT, done)
   }, [])
@@ -268,10 +269,9 @@ export function PillarPage() {
                 </div>
 
                 <ul className="pillar-services-grid">
-                  {domain.services.map((service, svcIndex) => {
+                  {domain.services.map((service) => {
                     const slug = serviceSlug(service.name)
-                    const shouldTrace = isFirstDomain && svcIndex < MAX_FIRST_ROW_TRACED
-                    const svcTraceOrder = shouldTrace ? order++ : undefined
+                    const svcTraceOrder = order++
                     const isPulsed = pulsedId === slug
 
                     return (
@@ -280,7 +280,7 @@ export function PillarPage() {
                         id={slug}
                         className={`pillar-service-item${isPulsed ? " is-anchor-pulse" : ""}`}
                         data-pillar-spot=""
-                        data-trace={shouldTrace ? "card" : undefined}
+                        data-trace="card"
                         data-trace-order={svcTraceOrder}
                       >
                         <div className="pillar-service-body">

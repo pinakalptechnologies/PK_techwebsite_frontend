@@ -1,10 +1,9 @@
-import { useMemo, useState, type FormEvent } from "react"
+import { lazy, Suspense, useMemo, useState, type ComponentType, type FormEvent } from "react"
 import { ArrowRight } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import { SeoHead } from "@/components/site/SeoHead"
-import { GLSLHills } from "@/components/ui/glsl-hills"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -13,6 +12,13 @@ import {
   SITE_URL,
   pillFor,
 } from "@/content/site"
+
+// three.js lives in this chunk. The hills are decorative, so a failed download must not take the form down.
+const LazyGLSLHills = lazy<ComponentType<{ className?: string }>>(() =>
+  import("@/components/ui/glsl-hills")
+    .then((module) => ({ default: module.GLSLHills }))
+    .catch(() => ({ default: () => null })),
+)
 
 declare global {
   interface Window {
@@ -34,7 +40,7 @@ function errorText(body: unknown) {
   return "Could not save that request"
 }
 
-export function RequestPage() {
+export function RequestPage({ Hills = LazyGLSLHills }: { Hills?: ComponentType<{ className?: string }> }) {
   const [params] = useSearchParams()
   const serviceQuery = params.get("service") ?? ""
   const utmSource = params.get("utm_source") ?? ""
@@ -142,7 +148,9 @@ export function RequestPage() {
         schemas={schemas}
       />
       <main className="sheet request-sheet">
-        <GLSLHills className="request-hills-bg" />
+        <Suspense fallback={null}>
+          <Hills className="request-hills-bg" />
+        </Suspense>
         <div className="request-hero-inner">
           <header className="sheet-head request-split-head">
             <h1>Send a request</h1>

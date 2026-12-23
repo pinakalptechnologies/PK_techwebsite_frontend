@@ -19,6 +19,21 @@ function mod(n: number, m: number): number {
   return ((n % m) + m) % m
 }
 
+function orbitStyle(rel: number, radius: number) {
+  const angleDeg = rel * 8.6
+  const rad = (angleDeg * Math.PI) / 180
+  const tx = (Math.cos(rad) - 1) * radius
+  const ty = Math.sin(rad) * radius
+  const scale = Math.max(0.86, 1 - Math.abs(rel) * 0.045)
+  const opacity = Math.abs(rel) > 2.6 ? 0 : Math.max(0, 1 - Math.abs(rel) * 0.34)
+  return {
+    tx,
+    ty,
+    opacity: opacity.toFixed(3),
+    transform: `translate3d(${tx.toFixed(1)}px, calc(-50% + ${ty.toFixed(1)}px), 0) rotate(${(angleDeg * 0.9).toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+  }
+}
+
 export function ServicesDial({
   viewMode,
   variant = "detailed",
@@ -31,7 +46,7 @@ export function ServicesDial({
   const navigate = useNavigate()
   const sectionRef = useRef<HTMLElement>(null)
   const dialHalfRef = useRef<HTMLDivElement>(null)
-  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const itemRefs = useRef(new Map<number, HTMLButtonElement>())
   const targetSlotRef = useRef(0)
   const currentSlotRef = useRef(0)
   const startTickRef = useRef<() => void>(() => {})
@@ -183,17 +198,23 @@ export function ServicesDial({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     let raf = 0
 
+    // Moves the items without React. State changes only when another sector becomes centered or the dial stops.
     const tick = () => {
-      const diff = targetSlotRef.current - currentSlotRef.current
-      if (reduced || Math.abs(diff) < 0.0015) {
-        currentSlotRef.current = targetSlotRef.current
-        setRenderSlot(currentSlotRef.current)
-        raf = 0
-        return
+      const previous = currentSlotRef.current
+      const diff = targetSlotRef.current - previous
+      const settled = reduced || Math.abs(diff) < 0.0015
+      const current = settled ? targetSlotRef.current : previous + diff * 0.16
+      currentSlotRef.current = current
+      const inOrbit = sectionRef.current?.classList.contains("is-orbit")
+      if (inOrbit) {
+        for (const [slot, el] of itemRefs.current) {
+          const { opacity, transform } = orbitStyle(slot - current, radiusPx)
+          el.style.opacity = opacity
+          el.style.transform = transform
+        }
       }
-      currentSlotRef.current += diff * 0.16
-      setRenderSlot(currentSlotRef.current)
-      raf = requestAnimationFrame(tick)
+      if (settled || !inOrbit || Math.round(current) !== Math.round(previous)) setRenderSlot(current)
+      raf = settled ? 0 : requestAnimationFrame(tick)
     }
 
     const startTick = () => {
@@ -201,10 +222,12 @@ export function ServicesDial({
     }
 
     startTickRef.current = startTick
+    // A resize restarts this effect, so pick up a spin that was in progress.
+    if (targetSlotRef.current !== currentSlotRef.current) startTick()
     return () => {
       if (raf) cancelAnimationFrame(raf)
     }
-  }, [isCompact])
+  }, [isCompact, radiusPx])
 
   useEffect(() => {
     if (!isCompact || !railRef.current) return
@@ -404,16 +427,8 @@ export function ServicesDial({
                     const slot = centerSlot + offset
                     const domainIdx = mod(slot, total)
                     const domain = domains[domainIdx]
-                    const rel = slot - renderSlot
-                    const angleDeg = rel * 8.6
-                    const rad = (angleDeg * Math.PI) / 180
-                    const radius = radiusPx
-                    const tx = (Math.cos(rad) - 1) * radius
-                    const ty = Math.sin(rad) * radius
-                    const rot = angleDeg * 0.9
-                    const scale = Math.max(0.86, 1 - Math.abs(rel) * 0.045)
-                    const orbitOp = Math.abs(rel) > 2.6 ? 0 : Math.max(0, 1 - Math.abs(rel) * 0.34)
-                    const isCenter = dialPhase !== "origin" && Math.abs(rel) < 0.45
+                    const { tx, ty, opacity, transform } = orbitStyle(slot - renderSlot, radiusPx)
+                    const isCenter = dialPhase !== "origin" && offset === 0
                     const inv = invertMap[domain.id]
 
                     const style =
@@ -424,8 +439,8 @@ export function ServicesDial({
                             transitionDelay: "0ms",
                           }
                         : {
-                            opacity: Number(orbitOp.toFixed(3)),
-                            transform: `translate3d(${tx.toFixed(1)}px, calc(-50% + ${ty.toFixed(1)}px), 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+                            opacity,
+                            transform,
                             transitionDelay: dialPhase === "morphing" ? `${(domainIdx % 6) * 24}ms` : "0ms",
                           }
 
@@ -433,7 +448,8 @@ export function ServicesDial({
                       <button
                         key={slot}
                         ref={(el) => {
-                          itemRefs.current[domain.id] = el
+                          if (el) itemRefs.current.set(slot, el)
+                          else itemRefs.current.delete(slot)
                         }}
                         type="button"
                         role="option"

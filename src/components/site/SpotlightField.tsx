@@ -12,7 +12,6 @@ const HOST = [
   ".twin-pill-circle",
   ".deck-card",
   ".proof-subcard",
-  ".client-cell",
 ].join(", ")
 
 export function SpotlightField() {

@@ -1108,22 +1108,12 @@ export function WarpCarousel({
     let started = false;
     let cleanupInner: (() => void) | null = null;
     let wakeIo: IntersectionObserver | null = null;
-    let idleId: number | null = null;
-    let idleTimer: number | null = null;
 
     const startEngine = () => {
       if (disposed || started) return;
       started = true;
       wakeIo?.disconnect();
       wakeIo = null;
-      if (idleId !== null) {
-        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleId);
-        idleId = null;
-      }
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-        idleTimer = null;
-      }
 
       let gls: GLState | null = createGL(canvas);
       let ctx2d: CanvasRenderingContext2D | null = null;
@@ -1397,7 +1387,7 @@ export function WarpCarousel({
     };
     };
 
-    // Defer heavy WebGL shader compile + card canvas painting until near viewport or browser idle
+    // Defer heavy WebGL shader compile + card canvas painting until near the viewport
     // so navigating back to / paints the Hero immediately with zero main-thread freeze.
     if (seconds !== undefined || typeof IntersectionObserver === "undefined") {
       startEngine();
@@ -1406,23 +1396,14 @@ export function WarpCarousel({
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) startEngine();
         },
-        { rootMargin: "600px 0px" },
+        { rootMargin: "400px 0px" },
       );
       wakeIo.observe(wrap);
-      const ric = (window as Window & {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-      }).requestIdleCallback;
-      if (ric) idleId = ric(startEngine, { timeout: 2500 });
-      else idleTimer = window.setTimeout(startEngine, 900);
     }
 
     return () => {
       disposed = true;
       wakeIo?.disconnect();
-      if (idleId !== null) {
-        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleId);
-      }
-      if (idleTimer !== null) window.clearTimeout(idleTimer);
       cleanupInner?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

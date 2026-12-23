@@ -7,6 +7,7 @@ import {
   pillarThemeById,
   PILLAR_ASSEMBLED_EVENT,
   PILLAR_FLIGHT_CANCEL_EVENT,
+  settlePillarAssembly,
   type PillarFlightDetail,
 } from "@/content/pillarThemes"
 
@@ -302,6 +303,7 @@ export function PillarTransitionOverlay({
       cancelled = true
       for (const timer of timers) window.clearTimeout(timer)
       unlock()
+      settlePillarAssembly()
       window.dispatchEvent(new Event(PILLAR_ASSEMBLED_EVENT))
       if (cancelFlight) window.dispatchEvent(new Event(PILLAR_FLIGHT_CANCEL_EVENT))
       onFinishRef.current()
@@ -556,7 +558,7 @@ export function PillarTransitionOverlay({
       navigateRef.current(detail.to)
       const snapToTitle = (attempt: number) => {
         const title = document.querySelector<HTMLElement>(".pillar-page-title")
-        if (!title) {
+        if (!title || !title.isConnected) {
           if (attempt > 16) finish(false)
           else frame(() => snapToTitle(attempt + 1))
           return
@@ -576,16 +578,18 @@ export function PillarTransitionOverlay({
       frame(() => snapToTitle(0))
     })
 
-    at(DRAW_AT, () => {
+    const startDraw = (attempt: number) => {
+      if (cancelled || finished) return
       const title = document.querySelector<HTMLElement>(".pillar-page-title")
-      if (!title) {
-        finish(false)
+      if (!title || !title.isConnected) {
+        if (attempt > 16) finish(false)
+        else frame(() => startDraw(attempt + 1))
         return
       }
       const dot =
         title.querySelector<HTMLElement>("[data-pillar-dot]") ??
         title.querySelector<HTMLElement>(".pillar-page-dot")
-      const origin = dot ? periodCenter(dot, ctx) : (() => {
+      const origin = dot?.isConnected ? periodCenter(dot, ctx) : (() => {
         const dockRect = restingRect(title)
         return { x: dockRect.right, y: dockRect.bottom }
       })()
@@ -593,16 +597,14 @@ export function PillarTransitionOverlay({
       const oy = origin.y
       const vh = window.innerHeight || 900
       const allTraceNodes = Array.from(document.querySelectorAll<HTMLElement>("[data-trace]"))
-        .filter((node) => node.dataset.trace !== "title")
+        .filter((node) => node.isConnected && node.dataset.trace !== "title")
         .sort((a, b) => Number(a.dataset.traceOrder || 0) - Number(b.dataset.traceOrder || 0))
-      const nodes = allTraceNodes
-        .filter((node) => {
-          const r = restingRect(node)
-          return r.bottom > 0 && r.top < vh + 24
-        })
-        .slice(0, 14)
+      const nodes = allTraceNodes.filter((node) => {
+        const r = restingRect(node)
+        return r.bottom > 0 && r.top < vh + 24
+      })
       const tracedSet = new Set(nodes)
-      // Immediately keep any below-the-fold or capped elements calm/visible without ray clutter
+      // Immediately keep any below-the-fold elements calm/visible without ray clutter
       allTraceNodes.forEach((node) => {
         if (!tracedSet.has(node)) node.classList.add("is-traced")
       })
@@ -632,9 +634,10 @@ export function PillarTransitionOverlay({
           loopAt: feed.length,
           born: performance.now() + delay,
         })
-        at(revealAt, () => node.classList.add("is-traced"))
+        at(revealAt, () => { if (node.isConnected) node.classList.add("is-traced") })
       })
-    })
+    }
+    at(DRAW_AT, () => startDraw(0))
 
     at(HANDOFF_AT, () => {
       document.querySelector(".pillar-page-title")?.classList.add("is-traced")
@@ -643,6 +646,7 @@ export function PillarTransitionOverlay({
       setHanded(true)
       root.style.overflow = previousOverflow
       site?.classList.remove("is-pillar-transition", "is-pillar-blurring")
+      settlePillarAssembly()
       window.dispatchEvent(new Event(PILLAR_ASSEMBLED_EVENT))
     })
     at(DONE_AT, () => finish(false))

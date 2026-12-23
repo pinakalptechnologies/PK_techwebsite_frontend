@@ -121,9 +121,11 @@ export const PILLAR_ASSEMBLED_EVENT = "pinakalp:pillar-assembled"
 export const PILLAR_FLIGHT_CANCEL_EVENT = "pinakalp:pillar-flight-cancel"
 
 let pendingAssembly = false
+let assemblySettled = false
 
 export function markPillarAssembly() {
   pendingAssembly = true
+  assemblySettled = false
 }
 
 export function peekPillarAssembly() {
@@ -134,6 +136,15 @@ export function takePillarAssembly() {
   const value = pendingAssembly
   pendingAssembly = false
   return value
+}
+
+export function settlePillarAssembly() {
+  pendingAssembly = false
+  assemblySettled = true
+}
+
+export function peekPillarAssemblySettled() {
+  return assemblySettled
 }
 
 export function pillarThemeById(id: string) {

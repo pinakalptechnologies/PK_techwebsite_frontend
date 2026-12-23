@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom"
 
 import { CommandPalette } from "@/components/site/CommandPalette"
 import { PillarTransitionOverlay } from "@/components/site/PillarTransitionOverlay"
+import { CLIENT_LOGOS, TESTIMONIALS } from "@/content/site"
 import { PILLAR_FLIGHT_EVENT, type PillarFlightDetail } from "@/content/pillarThemes"
 import { prefetchTechHome } from "@/pages/techHome"
 import { HomeModeSwitch } from "@/components/site/HomeModeSwitch"
@@ -65,15 +66,45 @@ function EdgeFlareVeil() {
   )
 }
 
-function prefetchIdleRoutes() {
-  void prefetchTechHome()
-  void Promise.allSettled([
-    import("@/pages/PillarPage"),
-    import("@/pages/ServicesPage"),
-    import("@/pages/WorkPage"),
-    import("@/pages/AboutPage"),
-    import("@/pages/RequestPage"),
-  ])
+const PRELOAD_PAGES = [
+  prefetchTechHome,
+  () => import("@/pages/ServicesPage"),
+  () => import("@/pages/WorkPage"),
+  () => import("@/pages/AboutPage"),
+  () => import("@/pages/PillarPage"),
+  () => import("@/pages/RequestPage"),
+]
+
+const whenIdle = () =>
+  new Promise<void>((resolve) => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => resolve(), { timeout: 2500 })
+    else window.setTimeout(resolve, 200)
+  })
+
+/** Downloads every page and image after the first page has loaded, one step per idle moment so scrolling stays smooth. */
+async function preloadSite(signal: AbortSignal) {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+  if (connection?.saveData) return
+  if (document.readyState !== "complete") {
+    await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }))
+  }
+  for (const load of PRELOAD_PAGES) {
+    await whenIdle()
+    if (signal.aborted) return
+    await load().catch(() => undefined)
+  }
+  await whenIdle()
+  if (signal.aborted) return
+  const images = [
+    ...CLIENT_LOGOS.flatMap((logo) => [logo.logoSrc, logo.monoSrc]),
+    ...TESTIMONIALS.map((item) => item.avatarSrc),
+  ]
+  for (const src of new Set(images)) {
+    if (!src) continue
+    const image = new Image()
+    image.fetchPriority = "low"
+    image.src = src
+  }
 }
 
 export function SiteShell({ children }: { children: ReactNode }) {
@@ -105,22 +136,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
       document.documentElement.classList.add("supports-svg-backdrop")
     }
 
-    // Idle-prefetch lazy route chunks after initial paint so navigation stays instant without blocking LCP.
-    const ric = (window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-      cancelIdleCallback?: (id: number) => void
-    }).requestIdleCallback
-    const cic = (window as Window & {
-      cancelIdleCallback?: (id: number) => void
-    }).cancelIdleCallback
-    if (ric) {
-      const id = ric(prefetchIdleRoutes, { timeout: 2500 })
-      return () => {
-        cic?.(id)
-      }
-    }
-    const timer = window.setTimeout(prefetchIdleRoutes, 1200)
-    return () => window.clearTimeout(timer)
+    const preload = new AbortController()
+    void preloadSite(preload.signal)
+    return () => preload.abort()
   }, [])
 
   useEffect(() => {

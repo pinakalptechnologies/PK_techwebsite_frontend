@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react"
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
 import { ClientQuotesSection } from "@/components/site/ClientQuotesSection"
-import { ClientTileCanvas } from "@/components/site/ClientTileCanvas"
+import { PixelLogoGrid } from "@/components/ui/pixel-logo-grid"
 import { ScrollGradientReveal } from "@/components/ui/scroll-gradient-reveal"
 import { WarpCarousel, type WarpCard } from "@/components/ui/warp-carousel"
 import { WebGLShader, type RibbonFocus } from "@/components/ui/web-gl-shader"
@@ -13,7 +13,6 @@ import {
   CLIENT_LOGOS,
   FEATURED_PROJECTS,
   FOUNDER_FAQS,
-  type ClientLogoSlot,
 } from "@/content/site"
 
 type HeroPillarId = PillarPageId
@@ -23,54 +22,6 @@ const HERO_PILLARS = PILLAR_PAGES.map((pillar) => ({
   to: pillar.path,
   line: (pillar.id === "core" || pillar.id === "ai" ? 1 : 2) as 1 | 2,
 }))
-
-function LogoMark({ shape }: { shape: ClientLogoSlot["shape"] }) {
-  switch (shape) {
-    case "monolith":
-      return (
-        <svg viewBox="0 0 24 24" className="logo-mark-svg" aria-hidden="true">
-          <rect x="4" y="4" width="6" height="16" fill="currentColor" opacity="0.85" />
-          <rect x="13" y="8" width="7" height="12" fill="currentColor" opacity="0.45" />
-        </svg>
-      )
-    case "hex":
-      return (
-        <svg viewBox="0 0 24 24" className="logo-mark-svg" aria-hidden="true">
-          <polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
-          <circle cx="12" cy="12" r="2.5" fill="currentColor" />
-        </svg>
-      )
-    case "grid":
-      return (
-        <svg viewBox="0 0 24 24" className="logo-mark-svg" aria-hidden="true">
-          <rect x="4" y="4" width="7" height="7" fill="currentColor" opacity="0.85" />
-          <rect x="13" y="4" width="7" height="7" fill="currentColor" opacity="0.35" />
-          <rect x="4" y="13" width="7" height="7" fill="currentColor" opacity="0.35" />
-          <rect x="13" y="13" width="7" height="7" fill="currentColor" opacity="0.85" />
-        </svg>
-      )
-    case "prism":
-      return (
-        <svg viewBox="0 0 24 24" className="logo-mark-svg" aria-hidden="true">
-          <polygon points="12,4 21,19 3,19" fill="none" stroke="currentColor" strokeWidth="1.7" />
-        </svg>
-      )
-    case "ring":
-      return (
-        <svg viewBox="0 0 24 24" className="logo-mark-svg" aria-hidden="true">
-          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.7" />
-          <circle cx="12" cy="12" r="3" fill="currentColor" opacity="0.7" />
-        </svg>
-      )
-    case "cross":
-      return (
-        <svg viewBox="0 0 24 24" className="logo-mark-svg" aria-hidden="true">
-          <line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" strokeWidth="2" />
-          <line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" strokeWidth="2" />
-        </svg>
-      )
-  }
-}
 
 const WARP_PROJECT_CARDS: WarpCard[] = [
   {
@@ -111,49 +62,135 @@ const WARP_PROJECT_CARDS: WarpCard[] = [
   },
 ]
 
-type RollEntry = { key: string; label: string; isClient: boolean; glowColor?: string }
-
-const DEFAULT_CLIENT_ROLL: RollEntry = {
-  key: "default",
-  label: "150+ clients",
-  isClient: false,
-}
-
 export function LandingPage() {
   const navigate = useNavigate()
   const [hoveredPillar, setHoveredPillar] = useState<HeroPillarId | null>(null)
   const [flyingId, setFlyingId] = useState<HeroPillarId | null>(null)
   const [tighten, setTighten] = useState(false)
   const flightLock = useRef(false)
-  const [hoveredClientId, setHoveredClientId] = useState<string | null>(null)
-  const [rollState, setRollState] = useState<{
-    current: RollEntry
-    outgoing: RollEntry | null
-    seq: number
-  }>({ current: DEFAULT_CLIENT_ROLL, outgoing: null, seq: 0 })
-  const rollTimerRef = useRef<number | null>(null)
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
   const [reduceMotion, setReduceMotion] = useState(false)
-  const [finePointer, setFinePointer] = useState(true)
 
   const heroSectionRef = useRef<HTMLElement>(null)
   const heroTitleRef = useRef<HTMLHeadingElement>(null)
+  // Touch screens have no hover, so the first tap on a hero word previews it and the second tap opens it.
+  const touchScreen = useRef(false)
+  const tapPreviewRef = useRef<HeroPillarId | null>(null)
+  const lastTapRef = useRef(0)
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const pointerMedia = window.matchMedia("(hover: hover) and (pointer: fine)")
     const sync = () => setReduceMotion(media.matches)
-    const syncPointer = () => setFinePointer(pointerMedia.matches)
     sync()
-    syncPointer()
     media.addEventListener("change", sync)
-    pointerMedia.addEventListener("change", syncPointer)
-    return () => {
-      media.removeEventListener("change", sync)
-      pointerMedia.removeEventListener("change", syncPointer)
-    }
+    return () => media.removeEventListener("change", sync)
   }, [])
+
+  useEffect(() => {
+    const touch = window.matchMedia("(hover: none)")
+    const sync = () => {
+      touchScreen.current = touch.matches
+    }
+    sync()
+    touch.addEventListener("change", sync)
+    return () => touch.removeEventListener("change", sync)
+  }, [])
+
+  // Touch screens: each word lights up for 1s in turn, then 5s rest. Runs only while the hero is on screen and the tab is visible.
+  useEffect(() => {
+    const hero = heroSectionRef.current
+    if (!hero || reduceMotion) return
+    const touch = window.matchMedia("(hover: none)")
+    let timer = 0
+    let step = 0
+    let heroOnScreen = false
+    let heroInView = false
+    const track = hero.closest<HTMLElement>(".sgr-track")
+    // The hero stays stuck on screen while the clients section slides over it, so being in view is not enough.
+    const syncOnScreen = () => {
+      const on = heroInView && track?.dataset.sgrCovered !== "true" && window.scrollY < window.innerHeight * 0.5
+      if (on === heroOnScreen) return
+      heroOnScreen = on
+      restart()
+    }
+
+    // Steps 0-3 light one word for 1s each; steps 4-8 are the 5s rest.
+    const tick = () => {
+      timer = 0
+      if (!touch.matches || !heroOnScreen || document.visibilityState !== "visible") return
+      const resting = step >= HERO_PILLARS.length
+      const sinceTap = performance.now() - lastTapRef.current
+      if (tapPreviewRef.current || sinceTap < 5000) {
+        // A tap owns the highlight; the cycle starts over once 5s have passed since the last tap.
+        step = 0
+        timer = window.setTimeout(tick, tapPreviewRef.current ? 500 : 5000 - sinceTap)
+        return
+      }
+      setHoveredPillar(resting ? null : HERO_PILLARS[step].id)
+      step = resting ? 0 : step + 1
+      timer = window.setTimeout(tick, resting ? 4000 : 1000)
+    }
+    const restart = () => {
+      window.clearTimeout(timer)
+      step = 0
+      if (!heroOnScreen) {
+        tapPreviewRef.current = null
+        setHoveredPillar(null)
+      }
+      tick()
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      heroInView = entry.isIntersecting
+      syncOnScreen()
+    })
+    observer.observe(hero)
+    const covered = new MutationObserver(syncOnScreen)
+    if (track) covered.observe(track, { attributes: true, attributeFilter: ["data-sgr-covered"] })
+    window.addEventListener("scroll", syncOnScreen, { passive: true })
+    document.addEventListener("visibilitychange", restart)
+    touch.addEventListener("change", restart)
+    return () => {
+      window.clearTimeout(timer)
+      observer.disconnect()
+      covered?.disconnect()
+      window.removeEventListener("scroll", syncOnScreen)
+      setHoveredPillar((current) => (tapPreviewRef.current ? current : null))
+      document.removeEventListener("visibilitychange", restart)
+      touch.removeEventListener("change", restart)
+    }
+  }, [reduceMotion])
+
+  // Phones: the widest word, SECURITY., fills 80% of the screen width. Letter widths differ per font, so it is measured.
+  useLayoutEffect(() => {
+    const title = heroTitleRef.current
+    const hero = heroSectionRef.current
+    if (!title || !hero) return
+    const phone = window.matchMedia("(max-width: 640px)")
+    const fit = () => {
+      title.style.fontSize = ""
+      if (!phone.matches) return
+      const words = Array.from(title.querySelectorAll<HTMLElement>(".hero-pillar-word"))
+      const widest = Math.max(...words.map((word) => word.getBoundingClientRect().width))
+      let size = (Number.parseFloat(getComputedStyle(title).fontSize) * window.innerWidth * 0.8) / widest
+      title.style.fontSize = `${size}px`
+      // Short screens: shrink until the words and the footer fit inside the hero.
+      const foot = hero.querySelector<HTMLElement>(".hero-exec-foot")
+      const room = hero.clientHeight - Number.parseFloat(getComputedStyle(hero).paddingTop) - Number.parseFloat(getComputedStyle(hero).paddingBottom) - 16
+      const used = title.offsetHeight + (foot?.offsetHeight ?? 0)
+      if (used > room) {
+        size *= room / used
+        title.style.fontSize = `${size}px`
+      }
+    }
+    fit()
+    void document.fonts?.ready.then(fit)
+    window.addEventListener("resize", fit)
+    return () => {
+      window.removeEventListener("resize", fit)
+      title.style.fontSize = ""
+    }
+  }, [reduceMotion])
 
   const ribbonFocus: RibbonFocus =
     hoveredPillar === "ai" || hoveredPillar === "data" || hoveredPillar === "security"
@@ -164,6 +201,16 @@ export function LandingPage() {
     if (flightLock.current) {
       event.preventDefault()
       return
+    }
+    if (touchScreen.current) {
+      lastTapRef.current = event.timeStamp
+      if (tapPreviewRef.current !== id) {
+        event.preventDefault()
+        tapPreviewRef.current = id
+        setHoveredPillar(id)
+        return
+      }
+      tapPreviewRef.current = null
     }
     if (id === "core") setTighten(true)
     if (reduceMotion) return
@@ -211,47 +258,10 @@ export function LandingPage() {
     return () => window.removeEventListener(PILLAR_FLIGHT_CANCEL_EVENT, clear)
   }, [])
 
-  const activeClient = CLIENT_LOGOS.find((c) => c.id === hoveredClientId) ?? null
   const activeProject = FEATURED_PROJECTS[featuredIndex] ?? FEATURED_PROJECTS[0]
   const stepFeatured = (delta: number) => {
     setFeaturedIndex((prev) => (prev + delta + FEATURED_PROJECTS.length) % FEATURED_PROJECTS.length)
   }
-
-  useEffect(() => {
-    const next: RollEntry = activeClient
-      ? {
-          key: activeClient.id,
-          label: activeClient.name,
-          isClient: true,
-          glowColor: activeClient.glowColor,
-        }
-      : DEFAULT_CLIENT_ROLL
-
-    setRollState((prev) => {
-      if (prev.current.key === next.key) return prev
-      return { current: next, outgoing: prev.current, seq: prev.seq + 1 }
-    })
-
-    if (rollTimerRef.current !== null) {
-      window.clearTimeout(rollTimerRef.current)
-      rollTimerRef.current = null
-    }
-    if (reduceMotion) {
-      setRollState((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev))
-      return
-    }
-    rollTimerRef.current = window.setTimeout(() => {
-      rollTimerRef.current = null
-      setRollState((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev))
-    }, 540)
-
-    return () => {
-      if (rollTimerRef.current !== null) {
-        window.clearTimeout(rollTimerRef.current)
-        rollTimerRef.current = null
-      }
-    }
-  }, [activeClient?.id, activeClient?.name, activeClient?.glowColor, reduceMotion])
 
   return (
     <>
@@ -271,7 +281,17 @@ export function LandingPage() {
           grain={4}
           smoothness={0}
           before={
-            <section ref={heroSectionRef} className="hero-exec" aria-labelledby="hero-exec-title">
+            <section
+              ref={heroSectionRef}
+              className="hero-exec"
+              aria-labelledby="hero-exec-title"
+              onClick={(event) => {
+                if (!touchScreen.current || (event.target as Element).closest(".hero-pillar-word")) return
+                tapPreviewRef.current = null
+                lastTapRef.current = event.timeStamp
+                setHoveredPillar(null)
+              }}
+            >
               <WebGLShader focus={ribbonFocus} tighten={tighten} />
               <div className="hero-exec-scrim" aria-hidden="true" />
               <div className="hero-exec-top">
@@ -295,8 +315,14 @@ export function LandingPage() {
                           key={p.id}
                           to={p.to}
                           className={cls}
-                          onMouseEnter={() => setHoveredPillar(p.id)}
-                          onMouseLeave={() => setHoveredPillar(null)}
+                          onMouseEnter={() => {
+                            // A tap also sends mouseenter, which would preview the word before the tap is handled.
+                            if (touchScreen.current) return
+                            setHoveredPillar(p.id)
+                          }}
+                          onMouseLeave={() => {
+                            if (!touchScreen.current) setHoveredPillar(null)
+                          }}
                           onFocus={() => setHoveredPillar(p.id)}
                           onBlur={() => setHoveredPillar(null)}
                           onClick={(event) => handlePillarClick(event, p.id, p.to)}
@@ -326,8 +352,14 @@ export function LandingPage() {
                           key={p.id}
                           to={p.to}
                           className={cls}
-                          onMouseEnter={() => setHoveredPillar(p.id)}
-                          onMouseLeave={() => setHoveredPillar(null)}
+                          onMouseEnter={() => {
+                            // A tap also sends mouseenter, which would preview the word before the tap is handled.
+                            if (touchScreen.current) return
+                            setHoveredPillar(p.id)
+                          }}
+                          onMouseLeave={() => {
+                            if (!touchScreen.current) setHoveredPillar(null)
+                          }}
                           onFocus={() => setHoveredPillar(p.id)}
                           onBlur={() => setHoveredPillar(null)}
                           onClick={(event) => handlePillarClick(event, p.id, p.to)}
@@ -364,103 +396,12 @@ export function LandingPage() {
           }
           after={
             <section className="clients-section" aria-labelledby="trusted-by-title">
-              <div className="clients-inner">
-                <p id="trusted-by-title" className="clients-eyebrow" data-sgr-stagger="0">
-                  <span className="clients-eyebrow-muted">Trusted by</span>
-                  <span className="clients-roll-window" aria-live="polite">
-                    {rollState.outgoing ? (
-                      <span
-                        key={`out-${rollState.seq}`}
-                        className={`clients-roll-item is-rolling-out${rollState.outgoing.glowColor ? " is-colored" : ""}`}
-                        style={
-                          rollState.outgoing.glowColor
-                            ? ({ "--client-glow": rollState.outgoing.glowColor } as React.CSSProperties)
-                            : undefined
-                        }
-                        aria-hidden="true"
-                      >
-                        <em>{rollState.outgoing.label}</em>
-                      </span>
-                    ) : null}
-                    <span
-                      key={`in-${rollState.seq}`}
-                      className={`clients-roll-item${rollState.outgoing ? " is-rolling-in" : ""}${rollState.current.glowColor ? " is-colored" : ""}`}
-                      style={
-                        rollState.current.glowColor
-                          ? ({ "--client-glow": rollState.current.glowColor } as React.CSSProperties)
-                          : undefined
-                      }
-                    >
-                      <em>{rollState.current.label}</em>
-                    </span>
-                  </span>
-                </p>
-                <ul
-                  className="clients-grid"
-                  onMouseLeave={() => setHoveredClientId(null)}
-                >
-                  {CLIENT_LOGOS.map((slot, index) => {
-                    const isHov = hoveredClientId === slot.id
-                    const isDim = Boolean(hoveredClientId && hoveredClientId !== slot.id)
-                    const staggerStep = (Math.floor(index / 4) + 1 + (index % 4) * 0.2).toFixed(2)
-                    const cls = [
-                      "client-cell",
-                      isHov ? "is-hovered" : "",
-                      isDim ? "is-dimmed" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")
-
-                    return (
-                      <li
-                        key={slot.id}
-                        className={cls}
-                        style={
-                          slot.glowColor
-                            ? ({ "--client-glow": slot.glowColor } as React.CSSProperties)
-                            : undefined
-                        }
-                        data-sgr-stagger={staggerStep}
-                        tabIndex={0}
-                        aria-label={slot.name}
-                        onMouseEnter={() => setHoveredClientId(slot.id)}
-                        onFocus={() => setHoveredClientId(slot.id)}
-                        onBlur={() => setHoveredClientId(null)}
-                      >
-                        {isHov && finePointer ? (
-                          <ClientTileCanvas
-                            active={true}
-                            color={slot.glowColor}
-                            logoSrc={slot.logoSrc}
-                            maskShape={slot.maskShape}
-                          />
-                        ) : null}
-                        <div className="client-cell-content">
-                          {slot.logoSrc ? (
-                            <img
-                              src={slot.logoSrc}
-                              alt={slot.name}
-                              className="client-logo-img"
-                              loading="lazy"
-                              decoding="async"
-                            />
-                          ) : (
-                            <>
-                              <LogoMark shape={slot.shape} />
-                              <div className="client-cell-text">
-                                <span className="client-label">{slot.label}</span>
-                                {slot.sector ? (
-                                  <span className="client-sector mono-tag">{slot.sector}</span>
-                                ) : null}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
+              <PixelLogoGrid
+                logos={CLIENT_LOGOS}
+                badge="Our clients"
+                heading="Trusted by 150+ clients"
+                headingId="trusted-by-title"
+              />
             </section>
           }
         />

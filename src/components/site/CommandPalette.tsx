@@ -38,6 +38,19 @@ const searchIndex: SearchEntry[] = domains.flatMap((domain) => {
   ]
 })
 
+function filterEntries(query: string): SearchEntry[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return searchIndex.slice(0, 14)
+  return searchIndex
+    .filter(
+      (entry) =>
+        entry.title.toLowerCase().includes(q) ||
+        entry.subtitle.toLowerCase().includes(q) ||
+        entry.domainName.toLowerCase().includes(q),
+    )
+    .slice(0, 20)
+}
+
 function computePanelOriginOffset(): { dx: number; dy: number } {
   if (typeof window === "undefined") return { dx: 260, dy: -180 }
   const trigger = document.getElementById("nav-search-trigger")
@@ -58,6 +71,7 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [originOffset, setOriginOffset] = useState({ dx: 260, dy: -180 })
   const [query, setQuery] = useState("")
+  const [filterQuery, setFilterQuery] = useState("")
   const [cursor, setCursor] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -103,18 +117,14 @@ export function CommandPalette() {
     return () => window.cancelAnimationFrame(id)
   }, [open])
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return searchIndex.slice(0, 14)
-    return searchIndex
-      .filter(
-        (entry) =>
-          entry.title.toLowerCase().includes(q) ||
-          entry.subtitle.toLowerCase().includes(q) ||
-          entry.domainName.toLowerCase().includes(q),
-      )
-      .slice(0, 20)
+  // The input stays instant; only the list waits for a pause in typing.
+  useEffect(() => {
+    const id = window.setTimeout(() => setFilterQuery(query), query.trim() ? 120 : 0)
+    return () => window.clearTimeout(id)
   }, [query])
+
+  const appliedQuery = query.trim() ? filterQuery : ""
+  const matches = useMemo(() => filterEntries(appliedQuery), [appliedQuery])
 
   function selectEntry(entry: SearchEntry) {
     closePalette()
@@ -156,13 +166,17 @@ export function CommandPalette() {
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") {
                 event.preventDefault()
-                setCursor((current) => Math.min(current + 1, Math.max(matches.length - 1, 0)))
+                setFilterQuery(query)
+                setCursor((current) => Math.min(current + 1, Math.max(filterEntries(query).length - 1, 0)))
               } else if (event.key === "ArrowUp") {
                 event.preventDefault()
                 setCursor((current) => Math.max(current - 1, 0))
-              } else if (event.key === "Enter" && matches[cursor]) {
+              } else if (event.key === "Enter") {
+                // Enter can beat the debounce, so match what was typed and not the list still on screen.
+                const entry = filterEntries(query)[cursor]
+                if (!entry) return
                 event.preventDefault()
-                selectEntry(matches[cursor])
+                selectEntry(entry)
               }
             }}
           />

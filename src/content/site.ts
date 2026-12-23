@@ -803,12 +803,13 @@ export function pillFor(value: string): (typeof SERVICE_PILLS)[number] {
 export type ClientLogoSlot = {
   id: string
   name: string
-  label: string
-  sector: string
-  shape: "monolith" | "hex" | "grid" | "prism" | "ring" | "cross"
+  /** Without a file, the tile shows the name as text. */
   logoSrc?: string
-  glowColor?: string
-  maskShape?: "rect" | "square" | "circle"
+  /** Resting-state file for logos whose detail disappears in a plain silhouette. */
+  monoSrc?: string
+  logoHeight?: number
+  /** The first color is the hover color. Sharda Darshan leads with a lighter blue than its logo, and Sai Daya Steel is a placeholder. */
+  pixelColors: string[]
 }
 
 export {
@@ -818,18 +819,18 @@ export {
 } from "./testimonials"
 
 export const CLIENT_LOGOS: ClientLogoSlot[] = [
-  { id: "client-01", name: "Shrusti", label: "Shrusti", sector: "", shape: "monolith", logoSrc: "/clients/shrusti.webp", glowColor: "225, 38, 28", maskShape: "rect" },
-  { id: "client-02", name: "Future easy", label: "Future easy", sector: "", shape: "hex", logoSrc: "/clients/future-easy.webp", glowColor: "249, 115, 22", maskShape: "square" },
-  { id: "client-03", name: "Sharda Darshan", label: "Sharda Darshan", sector: "", shape: "grid", logoSrc: "/clients/sharda-darshan.webp", glowColor: "59, 130, 246", maskShape: "circle" },
-  { id: "client-04", name: "Ved Rise Ventures", label: "Ved Rise Ventures", sector: "", shape: "prism", logoSrc: "/clients/ved-rise.webp", glowColor: "234, 179, 8", maskShape: "rect" },
-  { id: "client-05", name: "Aj Eventz", label: "Aj Eventz", sector: "", shape: "ring", logoSrc: "/clients/aj-eventz.webp", glowColor: "217, 70, 239", maskShape: "rect" },
-  { id: "client-06", name: "APR Accessories", label: "APR Accessories", sector: "", shape: "cross", logoSrc: "/clients/apr.webp", glowColor: "14, 165, 233", maskShape: "rect" },
-  { id: "client-07", name: "Ikon Pest Control", label: "Ikon Pest Control", sector: "", shape: "monolith", logoSrc: "/clients/ikon.webp", glowColor: "250, 204, 21", maskShape: "rect" },
-  { id: "client-08", name: "GiftAura", label: "GiftAura", sector: "", shape: "hex", logoSrc: "/clients/giftaura.webp", glowColor: "194, 164, 98", maskShape: "square" },
-  { id: "client-09", name: "Ashtarik Technology", label: "Ashtarik Technology", sector: "", shape: "grid", logoSrc: "/clients/ashtarik.webp", glowColor: "16, 185, 129", maskShape: "rect" },
-  { id: "client-10", name: "Shriviz47", label: "Shriviz47", sector: "", shape: "prism", logoSrc: "/clients/shriviz47.webp", glowColor: "255, 122, 0", maskShape: "square" },
-  { id: "client-11", name: "Sai Daya Steel", label: "Sai Daya Steel", sector: "", shape: "ring" },
-  { id: "client-12", name: "hatt india", label: "hatt india", sector: "", shape: "cross", logoSrc: "/clients/hatt.webp", glowColor: "14, 195, 255", maskShape: "rect" },
+  { id: "client-01", name: "Shrusti", logoSrc: "/clients/shrusti.webp", monoSrc: "/clients/shrusti-mono.webp", logoHeight: 34, pixelColors: ["#d41102", "#f1e308"] },
+  { id: "client-02", name: "Future Easy", pixelColors: ["#f97316", "#ffc4a6", "#fcf3d1"] },
+  { id: "client-03", name: "Sharda Darshan", pixelColors: ["#3b82f6", "#30579c", "#b5af93"] },
+  { id: "client-04", name: "Ved Rise Ventures", logoSrc: "/clients/ved-rise.webp", logoHeight: 46, pixelColors: ["#f6c456", "#dba338", "#fbe086"] },
+  { id: "client-05", name: "Aj Eventz", logoSrc: "/clients/aj-eventz.webp", logoHeight: 48, pixelColors: ["#fa64ac", "#6cd9d2", "#fff37c", "#813e7e"] },
+  { id: "client-06", name: "APR Accessories", logoSrc: "/clients/apr.webp", logoHeight: 48, pixelColors: ["#21c1ff", "#3482d6", "#3f59b0"] },
+  { id: "client-07", name: "Ikon Pest Control", logoSrc: "/clients/ikon.webp", monoSrc: "/clients/ikon-mono.webp", logoHeight: 46, pixelColors: ["#f7cd40", "#f4d156", "#a1a2a4"] },
+  { id: "client-08", name: "GiftAura", logoSrc: "/clients/giftaura.webp", logoHeight: 52, pixelColors: ["#c2a462", "#a4905c"] },
+  { id: "client-09", name: "Ashtarik Technology", logoSrc: "/clients/ashtarik.webp", logoHeight: 30, pixelColors: ["#16d088", "#33ad7d", "#e3eaee"] },
+  { id: "client-10", name: "Shriviz47", pixelColors: ["#ea840c", "#e96109", "#edab28"] },
+  { id: "client-11", name: "Sai Daya Steel", pixelColors: ["#cbd5e1", "#94a3b8", "#64748b"] },
+  { id: "client-12", name: "hatt india", logoSrc: "/clients/hatt.webp", logoHeight: 36, pixelColors: ["#3ac9f3", "#0286c1", "#a5e8f9"] },
 ]
 
 export type FeaturedProjectCard = {
