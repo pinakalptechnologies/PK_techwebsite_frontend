@@ -885,33 +885,33 @@ export type FounderFaq = {
 
 export const FOUNDER_FAQS: FounderFaq[] = [
   {
-    question: "How does custom scoping and discovery work?",
+    question: "How does a project start?",
     answer:
-      "We start with a focused discovery conversation around your workflows, bottlenecks, and integrations. From there we map system structure, roles, and delivery phases into a clear written blueprint tailored specifically to your operation.",
+      "With a discovery conversation about your workflows, bottlenecks, and integrations. We then write a blueprint covering system structure, user roles, and delivery phases, specific to how your operation runs.",
   },
   {
-    question: "Who owns the source code, cloud accounts, and infrastructure?",
+    question: "Who owns the code and accounts?",
     answer:
-      "Your company retains 100% ownership of all custom source code, databases, domains, and cloud accounts from day one. External servers, AI usage, domains, and third-party services stay directly in your accounts with zero markup.",
+      "You do, from day one. Source code, databases, domains, and cloud accounts are created in your company's name. Servers, AI usage, and third-party services are billed directly to your accounts, with no markup.",
   },
   {
-    question: "Why choose custom software over off-the-shelf business tools?",
+    question: "Why build custom software instead of buying a tool?",
     answer:
-      "Off-the-shelf software forces your team into rigid templates and escalating per-user subscriptions. Custom engineering fits your exact approval chains, connects fragmented tools into one ledger, and evolves strictly on your terms.",
+      "Off-the-shelf tools ask your team to fit their templates and charge more for every user you add. Custom software follows your own approval chains, brings scattered tools into one system, and changes only when you decide.",
   },
   {
-    question: "What do typical project delivery stages and timelines look like?",
+    question: "How long does delivery take?",
     answer:
-      "Engagements follow four clear stages: Architecture Blueprint, Core Systems Build, Hardening and Review, and Production Handover. Focused automations and portals ship in weeks; larger multi-department platforms ship in validated operational phases.",
+      "Every engagement runs in four stages: Architecture Blueprint, Core Systems Build, Hardening and Review, and Production Handover. Focused automations and portals ship in weeks. Larger platforms ship in phases, each checked in real operation before the next begins.",
   },
   {
-    question: "What happens after launch—do you offer ongoing support?",
+    question: "Do you support the system after launch?",
     answer:
-      "Yes. After production handover, teams can opt into a structured support retainer covering security updates, automated backups, uptime monitoring, scraper or model upkeep, and defined response windows.",
+      "Yes. After handover, you can choose a support retainer covering security updates, automated backups, uptime monitoring, scraper or model upkeep, and agreed response times.",
   },
   {
-    question: "Which platforms and environments do you build for?",
+    question: "Which platforms do you build for?",
     answer:
-      "Everything we deliver runs cleanly inside modern web browsers, installable Progressive Web Apps, cloud backends, APIs, network infrastructure, and browser extensions—we do not build native Android, iOS, or Windows desktop binaries.",
+      "Web browsers, installable progressive web apps, cloud backends, APIs, network infrastructure, and browser extensions. We do not build native Android, iOS, or Windows desktop apps.",
   },
 ]

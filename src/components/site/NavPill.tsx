@@ -87,7 +87,7 @@ export function NavPill() {
   const location = useLocation()
   const containerRef = useRef<HTMLDivElement>(null)
   const [activeState, setActiveState] = useState<{ path: string; key: string } | null>(null)
-  const [mobileAccordion, setMobileAccordion] = useState<MegaMenuKey | null>("services")
+  const [mobileAccordion, setMobileAccordion] = useState<MegaMenuKey | null>(null)
   const [scrolled, setScrolled] = useState(false)
 
   const openKey = activeState?.path === location.pathname ? activeState.key : null
@@ -283,9 +283,6 @@ export function NavPill() {
           ) : (
             <Link className="twin-pill twin-pill-compact" to="/request" onClick={closeMenus}>
               <span className="twin-pill-label">Let's talk</span>
-              <span className="twin-pill-circle" aria-hidden="true">
-                <ArrowUpRight size={15} />
-              </span>
             </Link>
           )}
         </div>

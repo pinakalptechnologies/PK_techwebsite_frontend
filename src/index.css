@@ -5848,7 +5848,7 @@ html:has(.site) body {
   align-content: center;
   width: 100%;
   min-height: 100dvh;
-  padding: 96px clamp(24px, 2.6vw, 48px) 72px;
+  padding: 112px clamp(24px, 2.6vw, 48px) 88px;
   background: #000000;
 }
 
@@ -7348,7 +7348,7 @@ html:has(.site) body {
   }
 
   .clients-section {
-    padding: 76px 20px 20px;
+    padding: 100px 20px 28px;
   }
 
   .impact-faq-section {
@@ -8280,10 +8280,6 @@ html:has(.site) body {
 /* Chromium-only SVG displacement refraction (kept separate from base blur rules
    so Lightning CSS never overwrites Safari's blur-only -webkit-backdrop-filter fallback). */
 @media (prefers-reduced-motion: no-preference) {
-  html.supports-svg-backdrop .nav-bar.is-scrolled::before {
-    backdrop-filter: url(#lg-distortion) blur(4px) saturate(125%) brightness(1.06);
-  }
-
   html.supports-svg-backdrop :is(.liquid-glass,
     .nav-search-pill,
     .nav-back-pill,
@@ -8355,9 +8351,9 @@ html:has(.site) body {
   display: flex;
   flex-direction: column;
   gap: 0;
-  background: rgba(9, 13, 22, 0.96);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  backdrop-filter: blur(22px) saturate(140%);
+  background: var(--glass-overlap-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  backdrop-filter: blur(28px) saturate(140%);
   overflow: hidden;
   animation: slideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -9160,5 +9156,314 @@ html:has(.site) body {
 
   .hero-exec-row:first-child>.hero-pillar-word.is-hovered+.hero-pillar-word.is-dimmed {
     transform: scale(0.90);
+  }
+}
+
+/* Logo wall: full-width ruled grid. Hover dims the other tiles and runs a clipped hatch on the hovered tile. */
+.logo-wall {
+  width: 100%;
+}
+
+.logo-wall-intro {
+  width: calc(100% + 2 * clamp(24px, 2.6vw, 48px));
+  margin: 0 calc(-1 * clamp(24px, 2.6vw, 48px)) 20px;
+  font-size: 60px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  text-align: left;
+  color: #fcfcfc;
+}
+
+.logo-wall-label {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: calc(100% + 2 * clamp(24px, 2.6vw, 48px));
+  margin: 0 calc(-1 * clamp(24px, 2.6vw, 48px)) 10px;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+  color: rgba(252, 252, 252, 0.45);
+}
+
+.logo-wall-label-line {
+  grid-column: 2 / -1;
+  white-space: nowrap;
+}
+
+.logo-wall-dial {
+  display: inline-grid;
+  overflow: hidden;
+  height: 1.25em;
+  vertical-align: bottom;
+  color: #fcfcfc;
+}
+
+.logo-wall-dial-text {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.logo-wall-dial-text.is-in {
+  animation: logo-dial-in 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.logo-wall-dial-text.is-out {
+  animation: logo-dial-out 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes logo-dial-in {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes logo-dial-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-110%);
+  }
+}
+
+.logo-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: calc(100% + 2 * clamp(24px, 2.6vw, 48px));
+  margin: 0 calc(-1 * clamp(24px, 2.6vw, 48px));
+  padding: 0;
+  list-style: none;
+}
+
+.logo-wall-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 112px;
+  padding: 28px 32px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: filter 0.15s ease;
+}
+
+.logo-wall-tile img {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: auto;
+  max-height: 36px;
+  max-width: 72%;
+  object-fit: contain;
+  opacity: 0.9;
+  filter: brightness(0) invert(1);
+}
+
+.logo-wall-name {
+  position: relative;
+  z-index: 1;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+@media (hover: hover) {
+  .logo-wall:hover .logo-wall-tile {
+    filter: brightness(0.8);
+  }
+
+  .logo-wall:hover .logo-wall-tile:hover {
+    filter: brightness(1);
+  }
+
+  .logo-wall-tile:hover::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0 1px, transparent 1px 8px);
+    animation: logo-lines 0.8s linear infinite;
+  }
+}
+
+/* 8px stripes at 135deg repeat every 8√2 px across. The layer is oversized so the loop stays inside the tile. */
+@keyframes logo-lines {
+  to {
+    transform: translate3d(11.3137085px, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-wall-tile:hover::before,
+  .logo-wall-dial-text.is-in,
+  .logo-wall-dial-text.is-out {
+    animation: none;
+  }
+}
+
+/* Closing contact and FAQ, shared by / and /about. */
+.closing-section {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: clamp(72px, 11vh, 128px) 28px;
+  background: #000000;
+}
+
+.closing-inner {
+  width: min(1100px, 100%);
+  margin: 0 auto;
+}
+
+.closing-kicker {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: rgba(252, 252, 252, 0.5);
+}
+
+.closing-title {
+  margin: 0;
+  font-size: clamp(36px, 5.4vw, 76px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  color: #fcfcfc;
+}
+
+.closing-email {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: clamp(24px, 3.6vw, 52px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  color: rgba(252, 252, 252, 0.62);
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.closing-email:hover,
+.closing-email:focus-visible {
+  color: #fcfcfc;
+}
+
+.closing-faq {
+  margin-top: clamp(56px, 9vh, 104px);
+}
+
+.closing-faq-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.closing-faq-item:last-child {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.closing-faq-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 20px 0;
+  border: 0;
+  background: none;
+  color: #fcfcfc;
+  font: inherit;
+  font-size: clamp(16px, 1.4vw, 19px);
+  text-align: left;
+  cursor: pointer;
+}
+
+.closing-faq-trigger svg {
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+
+.closing-faq-item.is-open .closing-faq-trigger svg {
+  transform: rotate(-90deg);
+}
+
+.closing-faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+
+.closing-faq-item.is-open .closing-faq-body {
+  grid-template-rows: 1fr;
+}
+
+.closing-faq-body p {
+  overflow: hidden;
+  max-width: 68ch;
+  margin: 0;
+  line-height: 1.55;
+  color: rgba(252, 252, 252, 0.7);
+}
+
+.closing-faq-item.is-open .closing-faq-body p {
+  padding-bottom: 22px;
+}
+
+@media (max-width: 1100px) {
+  .logo-wall-intro {
+    font-size: clamp(34px, 5.2vw, 52px);
+  }
+}
+
+@media (max-width: 960px) {
+  .logo-wall-grid,
+  .logo-wall-label {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .logo-wall-tile {
+    height: 74px;
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .logo-wall-intro {
+    width: calc(100% + 40px);
+    margin-inline: -20px;
+  }
+
+  .logo-wall-grid,
+  .logo-wall-label {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: calc(100% + 40px);
+    margin-inline: -20px;
+  }
+
+  .logo-wall-tile {
+    height: 54px;
+    padding: 10px 12px;
+  }
+
+  .logo-wall-tile img {
+    max-height: 30px;
+  }
+}
+
+/* The pinned reveal stage clips anything taller than the screen. */
+@media (max-width: 640px) and (max-height: 700px) {
+  .logo-wall-intro {
+    margin-bottom: 20px;
+  }
+
+  .logo-wall-label {
+    margin-bottom: 10px;
+  }
+
+  .logo-wall-tile {
+    height: 52px;
+    padding: 8px;
   }
 }

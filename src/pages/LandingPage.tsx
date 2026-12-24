@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react"
-import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react"
+import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
 import { ClientQuotesSection } from "@/components/site/ClientQuotesSection"
+import { ClosingSection } from "@/components/site/ClosingSection"
 import { PixelLogoGrid } from "@/components/ui/pixel-logo-grid"
 import { ScrollGradientReveal } from "@/components/ui/scroll-gradient-reveal"
 import { WarpCarousel, type WarpCard } from "@/components/ui/warp-carousel"
@@ -14,6 +15,19 @@ import {
   FEATURED_PROJECTS,
   FOUNDER_FAQS,
 } from "@/content/site"
+
+const HOME_FAQ_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FOUNDER_FAQS.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.answer,
+    },
+  })),
+}
 
 type HeroPillarId = PillarPageId
 
@@ -69,7 +83,6 @@ export function LandingPage() {
   const [tighten, setTighten] = useState(false)
   const flightLock = useRef(false)
   const [featuredIndex, setFeaturedIndex] = useState(0)
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
   const [reduceMotion, setReduceMotion] = useState(false)
 
   const heroSectionRef = useRef<HTMLElement>(null)
@@ -269,6 +282,7 @@ export function LandingPage() {
         title="Pinakalp — Custom Software, AI, Data & Security Engineering"
         description="Custom Software, AI, Data, and Security engineering—tailored around how your company operates across web browsers and cloud infrastructure."
         path="/"
+        schemas={[HOME_FAQ_SCHEMA]}
       />
       <main className="landing-exec-main">
         <ScrollGradientReveal
@@ -379,18 +393,6 @@ export function LandingPage() {
                   <span>Custom Systems · 13 Engineering Domains</span>
                 </div>
 
-                <div className="hero-exec-cta-block">
-                  <p>
-                    We build custom business software, AI systems, automation, and secure cloud platforms—tailored
-                    around how your company actually operates.
-                  </p>
-                  <Link className="twin-pill" to="/work">
-                    <span className="twin-pill-label">VIEW WORK</span>
-                    <span className="twin-pill-circle" aria-hidden="true">
-                      <ArrowUpRight size={15} />
-                    </span>
-                  </Link>
-                </div>
               </div>
             </section>
           }
@@ -398,9 +400,7 @@ export function LandingPage() {
             <section className="clients-section" aria-labelledby="trusted-by-title">
               <PixelLogoGrid
                 logos={CLIENT_LOGOS}
-                badge="Our clients"
-                heading="Trusted by 150+ clients"
-                headingId="trusted-by-title"
+                intro="We build custom business software, AI systems, automation, and secure cloud platforms—tailored around how your company actually operates."
               />
             </section>
           }
@@ -458,62 +458,8 @@ export function LandingPage() {
           blurInOnce
         />
 
-        {/* 5. Combined Impact CTA + Founder FAQ (img 6 + img 7) */}
-        <section id="impact-faq" className="impact-faq-section" aria-label="Contact and frequently asked questions">
-          <div className="impact-faq-grid">
-            <aside className="impact-sticky-card">
-              <div className="impact-hatch-box" data-focus-pull="">
-                <span className="impact-kicker">Contact</span>
-                <h2>Let&apos;s make an impact together.</h2>
-                <Link className="impact-direct-link" to="/request">
-                  Start a project brief →
-                </Link>
-                <div className="impact-cta-wrap">
-                  <Link className="twin-pill" to="/request">
-                    <span className="twin-pill-label">BOOK A CALL</span>
-                    <span className="twin-pill-circle" aria-hidden="true">
-                      <ArrowUpRight size={15} />
-                    </span>
-                  </Link>
-                </div>
-              </div>
-            </aside>
-
-            <div className="founder-faq-col">
-              <div className="founder-faq-head" data-focus-pull="">
-                <h2 className="founder-faq-title">LOOKING FOR ANSWERS?</h2>
-                <span className="founder-faq-kicker mono-tag">FAQ</span>
-              </div>
-              <div className="founder-faq-list">
-                {FOUNDER_FAQS.map((item, idx) => {
-                  const isOpen = openFaqIdx === idx
-                  return (
-                    <article
-                      key={item.question}
-                      className={isOpen ? "founder-faq-item is-open" : "founder-faq-item"}
-                      data-focus-pull=""
-                    >
-                      <button
-                        type="button"
-                        className="founder-faq-trigger"
-                        aria-expanded={isOpen}
-                        onClick={() => setOpenFaqIdx((current) => (current === idx ? null : idx))}
-                      >
-                        <span>{item.question}</span>
-                        <ArrowDownRight className="founder-faq-arrow" size={16} aria-hidden="true" />
-                      </button>
-                      <div className="founder-faq-body">
-                        <div className="founder-faq-body-inner">
-                          <p>{item.answer}</p>
-                        </div>
-                      </div>
-                    </article>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* 5. Contact + FAQ, shared with /about */}
+        <ClosingSection id="impact-faq" />
       </main>
     </>
   )

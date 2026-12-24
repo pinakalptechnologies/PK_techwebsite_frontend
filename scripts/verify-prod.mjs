@@ -427,7 +427,7 @@ async function runBrowserChecks() {
         else pass(`${label} @ ${scrollLabel}: no horizontal overflow (${res.scrollWidth}/${res.innerWidth})`)
 
         if (scrollLabel === "scrollY=240") {
-          if (!res.navBarBeforeBf || res.navBarBeforeBf === "none") fail(`${label} @ ${scrollLabel}: .nav-bar.is-scrolled::before backdropFilter is '${res.navBarBeforeBf}'`)
+          if (!res.navBarBeforeBf || !res.navBarBeforeBf.includes("blur(") || res.navBarBeforeBf.includes("lg-distortion")) fail(`${label} @ ${scrollLabel}: .nav-bar.is-scrolled::before backdropFilter is '${res.navBarBeforeBf}', expected plain blur with no warp`)
           else pass(`${label} @ ${scrollLabel}: .nav-bar.is-scrolled::before backdropFilter = ${res.navBarBeforeBf}`)
         }
       }

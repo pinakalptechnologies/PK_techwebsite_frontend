@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { ClientQuotesSection } from "@/components/site/ClientQuotesSection"
+import { ClosingSection } from "@/components/site/ClosingSection"
 import { SeoHead } from "@/components/site/SeoHead"
 import { PILLAR_THEMES } from "@/content/pillarThemes"
 import {
@@ -305,22 +306,8 @@ export function AboutPage() {
         {/* Section 5 — Shared 3D Client Testimonials Marquee */}
         <ClientQuotesSection id="about-quotes" />
 
-        {/* Section 6 — Quiet Closing CTA */}
-        <section className="about-cta" aria-label="Start a conversation">
-          <p className="about-eyebrow mono-tag">NEXT STEP</p>
-          <h2 className="about-cta-title">Ready to map out what you need built?</h2>
-          <div className="about-cta-actions">
-            <Link className="twin-pill" to="/request">
-              <span className="twin-pill-label">Start a project brief</span>
-              <span className="twin-pill-circle" aria-hidden="true">
-                <ArrowUpRight size={15} />
-              </span>
-            </Link>
-            <Link className="pillar-secondary-pill about-secondary-cta" to="/services">
-              Explore services
-            </Link>
-          </div>
-        </section>
+        {/* Section 6 — Contact + FAQ, shared with / */}
+        <ClosingSection id="about-contact" />
       </main>
     </>
   )
