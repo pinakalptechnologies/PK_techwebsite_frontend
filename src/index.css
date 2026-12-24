@@ -9162,11 +9162,12 @@ html:has(.site) body {
 /* Logo wall: full-width ruled grid. Hover dims the other tiles and runs a clipped hatch on the hovered tile. */
 .logo-wall {
   width: 100%;
+  margin-top: -88px;
 }
 
 .logo-wall-intro {
-  width: calc(100% + 2 * clamp(24px, 2.6vw, 48px));
-  margin: 0 calc(-1 * clamp(24px, 2.6vw, 48px)) 20px;
+  width: 100%;
+  margin: 0 0 20px;
   font-size: 60px;
   font-weight: 500;
   line-height: 1.05;
@@ -9179,8 +9180,8 @@ html:has(.site) body {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
-  width: calc(100% + 2 * clamp(24px, 2.6vw, 48px));
-  margin: 0 calc(-1 * clamp(24px, 2.6vw, 48px)) 10px;
+  width: 100%;
+  margin: 0 0 10px;
   font-size: 15px;
   font-weight: 400;
   text-align: left;
@@ -9235,8 +9236,8 @@ html:has(.site) body {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
-  width: calc(100% + 2 * clamp(24px, 2.6vw, 48px));
-  margin: 0 calc(-1 * clamp(24px, 2.6vw, 48px));
+  width: 100%;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -9276,26 +9277,27 @@ html:has(.site) body {
 
 @media (hover: hover) {
   .logo-wall:hover .logo-wall-tile {
-    filter: brightness(0.8);
+    opacity: 0.8;
   }
 
   .logo-wall:hover .logo-wall-tile:hover {
-    filter: brightness(1);
+    opacity: 1;
   }
 
   .logo-wall-tile:hover::before {
     content: "";
     position: absolute;
     inset: -16px;
-    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0 1px, transparent 1px 8px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7.542' height='7.542' shape-rendering='crispEdges'%3E%3Cpath d='M0 7.542 L7.542 0 M-1 1 L1 -1 M6.542 8.542 L8.542 6.542' fill='none' stroke='rgba(255,255,255,0.35)' stroke-width='1'/%3E%3C/svg%3E");
+    background-size: 7.542px 7.542px;
     animation: logo-lines 0.8s linear infinite;
   }
 }
 
-/* 8px stripes at 135deg repeat every 8√2 px across. The layer is oversized so the loop stays inside the tile. */
+/* 50% more lines than the old 11.31px spacing. The layer is oversized so the loop stays inside the tile. */
 @keyframes logo-lines {
   to {
-    transform: translate3d(11.3137085px, 0, 0);
+    transform: translate3d(7.542px, 0, 0);
   }
 }
 
@@ -9430,16 +9432,9 @@ html:has(.site) body {
 }
 
 @media (max-width: 640px) {
-  .logo-wall-intro {
-    width: calc(100% + 40px);
-    margin-inline: -20px;
-  }
-
   .logo-wall-grid,
   .logo-wall-label {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: calc(100% + 40px);
-    margin-inline: -20px;
   }
 
   .logo-wall-tile {
