@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { ArrowUpRight, Search } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 import { domains, pillarPathForSlug, serviceSlug } from "@/content/site"
+import { prefersReducedMotion } from "@/lib/media"
 
 type SearchEntry = {
   kind: "Domain" | "Service"
@@ -11,7 +12,6 @@ type SearchEntry = {
   targetPath: string
   domainId: string
   domainName: string
-  badge: string
 }
 
 const searchIndex: SearchEntry[] = domains.flatMap((domain) => {
@@ -24,7 +24,6 @@ const searchIndex: SearchEntry[] = domains.flatMap((domain) => {
       targetPath: `${pillarPath}#${domain.id}`,
       domainId: domain.id,
       domainName: domain.name,
-      badge: `${domain.services.length} services`,
     },
     ...domain.services.map((service) => ({
       kind: "Service" as const,
@@ -33,14 +32,13 @@ const searchIndex: SearchEntry[] = domains.flatMap((domain) => {
       targetPath: `${pillarPath}#${serviceSlug(service.name)}`,
       domainId: domain.id,
       domainName: domain.name,
-      badge: domain.shortTitle,
     })),
   ]
 })
 
 function filterEntries(query: string): SearchEntry[] {
   const q = query.trim().toLowerCase()
-  if (!q) return searchIndex.slice(0, 14)
+  if (!q) return []
   return searchIndex
     .filter(
       (entry) =>
@@ -48,55 +46,128 @@ function filterEntries(query: string): SearchEntry[] {
         entry.subtitle.toLowerCase().includes(q) ||
         entry.domainName.toLowerCase().includes(q),
     )
-    .slice(0, 20)
+    .slice(0, 14)
 }
 
-function computePanelOriginOffset(): { dx: number; dy: number } {
-  if (typeof window === "undefined") return { dx: 260, dy: -180 }
+type AnchorRect = {
+  top: number
+  right: number
+  width: number
+  maxListHeight: number
+}
+
+function measureAnchor(): AnchorRect {
+  if (typeof window === "undefined") {
+    return { top: 10, right: 24, width: 380, maxListHeight: 420 }
+  }
   const trigger = document.getElementById("nav-search-trigger")
-  if (!trigger) return { dx: 260, dy: -180 }
-  const rect = trigger.getBoundingClientRect()
-  const triggerCenterX = rect.left + rect.width / 2
-  const triggerCenterY = rect.top + rect.height / 2
-  const panelCenterX = window.innerWidth / 2
-  const panelCenterY = window.innerHeight * 0.1 + 190
+  const rect = trigger?.getBoundingClientRect()
+  if (!rect || (rect.width === 0 && rect.height === 0)) {
+    const top = 12
+    return {
+      top,
+      right: 16,
+      width: Math.min(420, window.innerWidth - 32),
+      maxListHeight: Math.max(180, Math.min(420, window.innerHeight - top - 72)),
+    }
+  }
+  const navSectors = document.querySelector(".nav-sectors")
+  const sectorsRight = navSectors?.getBoundingClientRect().right ?? 0
+  const available = rect.right - (sectorsRight + 18)
+  const width = Math.round(Math.min(420, Math.max(220, available)))
+  const top = Math.round(rect.top)
   return {
-    dx: Math.round(triggerCenterX - panelCenterX),
-    dy: Math.round(triggerCenterY - panelCenterY),
+    top,
+    right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+    width,
+    maxListHeight: Math.max(180, Math.min(420, window.innerHeight - top - 72)),
   }
 }
+
+const CLOSE_MS = 300
 
 export function CommandPalette() {
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
-  const [originOffset, setOriginOffset] = useState({ dx: 260, dy: -180 })
+  const [phase, setPhase] = useState<"closed" | "mounting" | "open" | "closing">("closed")
+  const [anchor, setAnchor] = useState<AnchorRect>(measureAnchor)
   const [query, setQuery] = useState("")
-  const [filterQuery, setFilterQuery] = useState("")
   const [cursor, setCursor] = useState(0)
+  const [resultsHeight, setResultsHeight] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const closeTimerRef = useRef<number | null>(null)
+  const openRafRef = useRef<number>(0)
 
-  function closePalette() {
-    setOpen(false)
-    setQuery("")
-    setCursor(0)
+  const clearTimers = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    if (openRafRef.current) {
+      window.cancelAnimationFrame(openRafRef.current)
+      openRafRef.current = 0
+    }
   }
 
-  useEffect(() => {
-    function openFromTrigger() {
-      setOriginOffset(computePanelOriginOffset())
-      setOpen(true)
+  const openPalette = useCallback(() => {
+    clearTimers()
+    setAnchor(measureAnchor())
+    if (prefersReducedMotion()) {
+      setPhase("open")
+      return
     }
+    setPhase("mounting")
+    openRafRef.current = window.requestAnimationFrame(() => {
+      openRafRef.current = window.requestAnimationFrame(() => {
+        openRafRef.current = 0
+        setPhase("open")
+      })
+    })
+  }, [])
 
+  const closePalette = useCallback(() => {
+    setPhase((current) => {
+      if (current === "closed" || current === "closing") return current
+      if (prefersReducedMotion()) {
+        clearTimers()
+        setQuery("")
+        setCursor(0)
+        return "closed"
+      }
+      clearTimers()
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null
+        setPhase("closed")
+        setQuery("")
+        setCursor(0)
+      }, CLOSE_MS)
+      return "closing"
+    })
+  }, [])
+
+  useEffect(() => {
+    if (typeof document === "undefined") return
+    if (phase !== "closed") {
+      document.body.dataset.searchOpen = "true"
+    } else {
+      delete document.body.dataset.searchOpen
+    }
+    return () => {
+      delete document.body.dataset.searchOpen
+    }
+  }, [phase])
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault()
-        setOriginOffset(computePanelOriginOffset())
-        setOpen((current) => {
-          if (current) {
-            setQuery("")
-            setCursor(0)
+        setPhase((current) => {
+          if (current === "open" || current === "mounting") {
+            window.setTimeout(closePalette, 0)
+            return current
           }
-          return !current
+          window.setTimeout(openPalette, 0)
+          return current
         })
       } else if (event.key === "Escape") {
         closePalette()
@@ -104,60 +175,84 @@ export function CommandPalette() {
     }
 
     window.addEventListener("keydown", onKeyDown)
-    window.addEventListener("pinakalp:open-search", openFromTrigger)
+    window.addEventListener("pinakalp:open-search", openPalette)
     return () => {
+      clearTimers()
       window.removeEventListener("keydown", onKeyDown)
-      window.removeEventListener("pinakalp:open-search", openFromTrigger)
+      window.removeEventListener("pinakalp:open-search", openPalette)
     }
-  }, [])
+  }, [openPalette, closePalette])
 
   useEffect(() => {
-    if (!open) return
-    const id = window.requestAnimationFrame(() => inputRef.current?.focus())
-    return () => window.cancelAnimationFrame(id)
-  }, [open])
+    if (phase !== "open") return
+    const raf = window.requestAnimationFrame(() => inputRef.current?.focus())
+    const onResize = () => setAnchor(measureAnchor())
+    window.addEventListener("resize", onResize, { passive: true })
+    window.addEventListener("scroll", onResize, { passive: true })
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.removeEventListener("resize", onResize)
+      window.removeEventListener("scroll", onResize)
+    }
+  }, [phase])
 
-  // The input stays instant; only the list waits for a pause in typing.
-  useEffect(() => {
-    const id = window.setTimeout(() => setFilterQuery(query), query.trim() ? 120 : 0)
-    return () => window.clearTimeout(id)
-  }, [query])
+  const hasQuery = query.trim().length > 0
+  const matches = useMemo(() => filterEntries(query), [query])
+  const isExpanded = phase === "open"
+  const showResults = isExpanded && hasQuery
 
-  const appliedQuery = query.trim() ? filterQuery : ""
-  const matches = useMemo(() => filterEntries(appliedQuery), [appliedQuery])
+  // Measure the natural height of the filtered list so growing AND shrinking animate smoothly.
+  useLayoutEffect(() => {
+    if (!showResults) {
+      setResultsHeight(0)
+      return
+    }
+    const list = listRef.current
+    if (!list) return
+    const next = Math.min(list.scrollHeight, anchor.maxListHeight)
+    setResultsHeight((prev) => (prev === next ? prev : next))
+  }, [showResults, matches, anchor.maxListHeight])
 
   function selectEntry(entry: SearchEntry) {
     closePalette()
     navigate(entry.targetPath)
   }
 
-  if (!open) return null
+  if (phase === "closed") return null
 
   return (
     <div
-      className="cmdk-backdrop"
+      className={isExpanded ? "cmdk-backdrop is-open" : "cmdk-backdrop"}
       role="dialog"
       aria-modal="true"
       aria-label="Search engineering capabilities"
       onClick={closePalette}
     >
       <div
-        className="cmdk-panel"
+        className={[
+          "cmdk-panel",
+          isExpanded ? "is-open" : "",
+          showResults ? "has-query" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         style={
           {
-            "--cmdk-dx": `${originOffset.dx}px`,
-            "--cmdk-dy": `${originOffset.dy}px`,
-          } as React.CSSProperties
+            top: `${anchor.top}px`,
+            right: `${anchor.right}px`,
+            "--cmdk-w": `${anchor.width}px`,
+            "--cmdk-list-max": `${anchor.maxListHeight}px`,
+          } as CSSProperties
         }
         onClick={(event) => event.stopPropagation()}
       >
         <div className="cmdk-input-row">
-          <Search aria-hidden="true" size={16} />
+          <Search aria-hidden="true" size={15} />
           <input
             ref={inputRef}
             type="search"
             value={query}
-            placeholder="Search 13 domains and 115 services (ERP, RAG, WAF, Scraper, Cloud)..."
+            placeholder="Search domains & services..."
             aria-label="Search services"
             onChange={(event) => {
               setQuery(event.target.value)
@@ -166,14 +261,12 @@ export function CommandPalette() {
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") {
                 event.preventDefault()
-                setFilterQuery(query)
-                setCursor((current) => Math.min(current + 1, Math.max(filterEntries(query).length - 1, 0)))
+                setCursor((current) => Math.min(current + 1, Math.max(matches.length - 1, 0)))
               } else if (event.key === "ArrowUp") {
                 event.preventDefault()
                 setCursor((current) => Math.max(current - 1, 0))
               } else if (event.key === "Enter") {
-                // Enter can beat the debounce, so match what was typed and not the list still on screen.
-                const entry = filterEntries(query)[cursor]
+                const entry = matches[cursor]
                 if (!entry) return
                 event.preventDefault()
                 selectEntry(entry)
@@ -185,45 +278,47 @@ export function CommandPalette() {
           </button>
         </div>
 
-        <ul className="cmdk-list" role="listbox">
-          {matches.length === 0 ? (
-            <li className="cmdk-empty">
-              <span>No exact match in the 115-service catalog.</span>
-              <button
-                type="button"
-                className="cmdk-custom-btn"
-                onClick={() => {
-                  const text = query.trim()
-                  closePalette()
-                  navigate(text ? `/request?service=${encodeURIComponent(text)}` : "/request")
-                }}
-              >
-                Scope custom request
-                <ArrowUpRight size={14} />
-              </button>
-            </li>
-          ) : (
-            matches.map((entry, index) => (
-              <li key={`${entry.domainId}-${entry.kind}-${entry.title}`}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={index === cursor}
-                  className={index === cursor ? "cmdk-item is-active" : "cmdk-item"}
-                  onMouseEnter={() => setCursor(index)}
-                  onClick={() => selectEntry(entry)}
-                >
-                  <div>
-                    <span className="cmdk-kind mono-tag">{entry.kind}</span>
-                    <strong>{entry.title}</strong>
-                    <p>{entry.subtitle}</p>
-                  </div>
-                  <span className="cmdk-floor mono-tag">{entry.badge}</span>
-                </button>
-              </li>
-            ))
-          )}
-        </ul>
+        <div
+          className={showResults ? "cmdk-results-wrap is-open" : "cmdk-results-wrap"}
+          style={{ height: `${resultsHeight}px` }}
+        >
+          <ul ref={listRef} className="cmdk-list" role="listbox">
+              {hasQuery && matches.length === 0 ? (
+                <li className="cmdk-empty">
+                  <span>No exact match in the 115-service catalog.</span>
+                  <button
+                    type="button"
+                    className="cmdk-custom-btn"
+                    onClick={() => {
+                      const text = query.trim()
+                      closePalette()
+                      navigate(text ? `/request?service=${encodeURIComponent(text)}` : "/request")
+                    }}
+                  >
+                    Scope custom request
+                    <ArrowUpRight size={14} />
+                  </button>
+                </li>
+              ) : (
+                matches.map((entry, index) => (
+                  <li key={`${entry.domainId}-${entry.kind}-${entry.title}`}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={index === cursor}
+                      className={index === cursor ? "cmdk-item is-active" : "cmdk-item"}
+                      onMouseEnter={() => setCursor(index)}
+                      onClick={() => selectEntry(entry)}
+                    >
+                      <span className="cmdk-kind mono-tag">{entry.kind}</span>
+                      <strong>{entry.title}</strong>
+                      <p>{entry.subtitle}</p>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+        </div>
       </div>
     </div>
   )

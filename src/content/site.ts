@@ -15,15 +15,6 @@ export const SERVICE_PILLS = [
 
 export const CONTACT_METHODS = ["WhatsApp", "Phone Call", "Email"] as const
 
-export const LEAD_STATUSES = [
-  "New",
-  "Contacted",
-  "Call Booked",
-  "Proposal Sent",
-  "Won",
-  "Lost",
-] as const
-
 export type ViewMode = "executive" | "technical"
 
 export type ExecutivePillar = {

@@ -96,9 +96,7 @@ export function SiteFooter() {
         <div className="footer-wordmark-wrap" aria-hidden="true">
           <span className="footer-monument-wordmark">PINAKALP</span>
           <div className="footer-horizon-refract">
-            <div className="edge-flare-layer edge-flare-l1" />
             <div className="edge-flare-layer edge-flare-l2" />
-            <div className="edge-flare-layer edge-flare-l3" />
             <div className="edge-flare-layer edge-flare-l4" />
           </div>
         </div>

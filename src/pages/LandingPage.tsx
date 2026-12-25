@@ -5,7 +5,6 @@ import { Link, useNavigate } from "react-router-dom"
 import { ClientQuotesSection } from "@/components/site/ClientQuotesSection"
 import { ClosingSection } from "@/components/site/ClosingSection"
 import { PixelLogoGrid } from "@/components/ui/pixel-logo-grid"
-import { ScrollGradientReveal } from "@/components/ui/scroll-gradient-reveal"
 import { WarpCarousel, type WarpCard } from "@/components/ui/warp-carousel"
 import { WebGLShader, type RibbonFocus } from "@/components/ui/web-gl-shader"
 import { SeoHead } from "@/components/site/SeoHead"
@@ -15,6 +14,12 @@ import {
   FEATURED_PROJECTS,
   FOUNDER_FAQS,
 } from "@/content/site"
+import {
+  isTouchHoverNone,
+  prefersReducedMotion,
+  subscribeReducedMotion,
+  subscribeTouchHoverNone,
+} from "@/lib/media"
 
 const HOME_FAQ_SCHEMA = {
   "@context": "https://schema.org",
@@ -83,7 +88,7 @@ export function LandingPage() {
   const [tighten, setTighten] = useState(false)
   const flightLock = useRef(false)
   const [featuredIndex, setFeaturedIndex] = useState(0)
-  const [reduceMotion, setReduceMotion] = useState(false)
+  const [reduceMotion, setReduceMotion] = useState(prefersReducedMotion)
 
   const heroSectionRef = useRef<HTMLElement>(null)
   const heroTitleRef = useRef<HTMLHeadingElement>(null)
@@ -93,45 +98,29 @@ export function LandingPage() {
   const lastTapRef = useRef(0)
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const sync = () => setReduceMotion(media.matches)
-    sync()
-    media.addEventListener("change", sync)
-    return () => media.removeEventListener("change", sync)
+    setReduceMotion(prefersReducedMotion())
+    return subscribeReducedMotion(setReduceMotion)
   }, [])
 
   useEffect(() => {
-    const touch = window.matchMedia("(hover: none)")
-    const sync = () => {
-      touchScreen.current = touch.matches
-    }
-    sync()
-    touch.addEventListener("change", sync)
-    return () => touch.removeEventListener("change", sync)
+    touchScreen.current = isTouchHoverNone()
+    return subscribeTouchHoverNone((matches) => {
+      touchScreen.current = matches
+    })
   }, [])
 
   // Touch screens: each word lights up for 1s in turn, then 5s rest. Runs only while the hero is on screen and the tab is visible.
   useEffect(() => {
     const hero = heroSectionRef.current
     if (!hero || reduceMotion) return
-    const touch = window.matchMedia("(hover: none)")
     let timer = 0
     let step = 0
     let heroOnScreen = false
-    let heroInView = false
-    const track = hero.closest<HTMLElement>(".sgr-track")
-    // The hero stays stuck on screen while the clients section slides over it, so being in view is not enough.
-    const syncOnScreen = () => {
-      const on = heroInView && track?.dataset.sgrCovered !== "true" && window.scrollY < window.innerHeight * 0.5
-      if (on === heroOnScreen) return
-      heroOnScreen = on
-      restart()
-    }
 
     // Steps 0-3 light one word for 1s each; steps 4-8 are the 5s rest.
     const tick = () => {
       timer = 0
-      if (!touch.matches || !heroOnScreen || document.visibilityState !== "visible") return
+      if (!isTouchHoverNone() || !heroOnScreen || document.visibilityState !== "visible") return
       const resting = step >= HERO_PILLARS.length
       const sinceTap = performance.now() - lastTapRef.current
       if (tapPreviewRef.current || sinceTap < 5000) {
@@ -154,23 +143,20 @@ export function LandingPage() {
       tick()
     }
     const observer = new IntersectionObserver(([entry]) => {
-      heroInView = entry.isIntersecting
-      syncOnScreen()
+      const on = entry.isIntersecting
+      if (on === heroOnScreen) return
+      heroOnScreen = on
+      restart()
     })
     observer.observe(hero)
-    const covered = new MutationObserver(syncOnScreen)
-    if (track) covered.observe(track, { attributes: true, attributeFilter: ["data-sgr-covered"] })
-    window.addEventListener("scroll", syncOnScreen, { passive: true })
     document.addEventListener("visibilitychange", restart)
-    touch.addEventListener("change", restart)
+    const offTouch = subscribeTouchHoverNone(restart)
     return () => {
       window.clearTimeout(timer)
       observer.disconnect()
-      covered?.disconnect()
-      window.removeEventListener("scroll", syncOnScreen)
       setHoveredPillar((current) => (tapPreviewRef.current ? current : null))
       document.removeEventListener("visibilitychange", restart)
-      touch.removeEventListener("change", restart)
+      offTouch()
     }
   }, [reduceMotion])
 
@@ -276,6 +262,46 @@ export function LandingPage() {
     setFeaturedIndex((prev) => (prev + delta + FEATURED_PROJECTS.length) % FEATURED_PROJECTS.length)
   }
 
+  const renderPillarRow = (line: 1 | 2) => (
+    <span className="hero-exec-row">
+      {HERO_PILLARS.filter((p) => p.line === line).map((p) => {
+        const isHov = hoveredPillar === p.id
+        const isDim = Boolean(hoveredPillar && hoveredPillar !== p.id)
+        const cls = [
+          "hero-pillar-word",
+          `pillar-glow-${p.id}`,
+          isHov ? "is-hovered" : "",
+          isDim ? "is-dimmed" : "",
+          flyingId === p.id ? "is-flying" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")
+        const word = p.label.endsWith(".") ? p.label.slice(0, -1) : p.label
+        return (
+          <Link
+            key={p.id}
+            to={p.to}
+            className={cls}
+            onMouseEnter={() => {
+              // A tap also sends mouseenter, which would preview the word before the tap is handled.
+              if (touchScreen.current) return
+              setHoveredPillar(p.id)
+            }}
+            onMouseLeave={() => {
+              if (!touchScreen.current) setHoveredPillar(null)
+            }}
+            onFocus={() => setHoveredPillar(p.id)}
+            onBlur={() => setHoveredPillar(null)}
+            onClick={(event) => handlePillarClick(event, p.id, p.to)}
+          >
+            <span>{word}</span>
+            <span data-pillar-dot={p.id}>.</span>
+          </Link>
+        )
+      })}
+    </span>
+  )
+
   return (
     <>
       <SeoHead
@@ -285,126 +311,40 @@ export function LandingPage() {
         schemas={[HOME_FAQ_SCHEMA]}
       />
       <main className="landing-exec-main">
-        <ScrollGradientReveal
-          afterColor="#000000"
-          scrollLength={1}
-          waveHeight={0.6}
-          waveWidth={0.45}
-          wavePosition={0.5}
-          softness={0.37}
-          grain={4}
-          smoothness={0}
-          before={
-            <section
-              ref={heroSectionRef}
-              className="hero-exec"
-              aria-labelledby="hero-exec-title"
-              onClick={(event) => {
-                if (!touchScreen.current || (event.target as Element).closest(".hero-pillar-word")) return
-                tapPreviewRef.current = null
-                lastTapRef.current = event.timeStamp
-                setHoveredPillar(null)
-              }}
-            >
-              <WebGLShader focus={ribbonFocus} tighten={tighten} />
-              <div className="hero-exec-scrim" aria-hidden="true" />
-              <div className="hero-exec-top">
-                <h1 ref={heroTitleRef} id="hero-exec-title" className="hero-exec-display">
-                  <span className="hero-exec-row">
-                    {HERO_PILLARS.filter((p) => p.line === 1).map((p) => {
-                      const isHov = hoveredPillar === p.id
-                      const isDim = Boolean(hoveredPillar && hoveredPillar !== p.id)
-                      const cls = [
-                        "hero-pillar-word",
-                        `pillar-glow-${p.id}`,
-                        isHov ? "is-hovered" : "",
-                        isDim ? "is-dimmed" : "",
-                        flyingId === p.id ? "is-flying" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")
-                      const word = p.label.endsWith(".") ? p.label.slice(0, -1) : p.label
-                      return (
-                        <Link
-                          key={p.id}
-                          to={p.to}
-                          className={cls}
-                          onMouseEnter={() => {
-                            // A tap also sends mouseenter, which would preview the word before the tap is handled.
-                            if (touchScreen.current) return
-                            setHoveredPillar(p.id)
-                          }}
-                          onMouseLeave={() => {
-                            if (!touchScreen.current) setHoveredPillar(null)
-                          }}
-                          onFocus={() => setHoveredPillar(p.id)}
-                          onBlur={() => setHoveredPillar(null)}
-                          onClick={(event) => handlePillarClick(event, p.id, p.to)}
-                        >
-                          <span>{word}</span>
-                          <span data-pillar-dot={p.id}>.</span>
-                        </Link>
-                      )
-                    })}
-                  </span>
-                  <span className="hero-exec-row">
-                    {HERO_PILLARS.filter((p) => p.line === 2).map((p) => {
-                      const isHov = hoveredPillar === p.id
-                      const isDim = Boolean(hoveredPillar && hoveredPillar !== p.id)
-                      const cls = [
-                        "hero-pillar-word",
-                        `pillar-glow-${p.id}`,
-                        isHov ? "is-hovered" : "",
-                        isDim ? "is-dimmed" : "",
-                        flyingId === p.id ? "is-flying" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")
-                      const word = p.label.endsWith(".") ? p.label.slice(0, -1) : p.label
-                      return (
-                        <Link
-                          key={p.id}
-                          to={p.to}
-                          className={cls}
-                          onMouseEnter={() => {
-                            // A tap also sends mouseenter, which would preview the word before the tap is handled.
-                            if (touchScreen.current) return
-                            setHoveredPillar(p.id)
-                          }}
-                          onMouseLeave={() => {
-                            if (!touchScreen.current) setHoveredPillar(null)
-                          }}
-                          onFocus={() => setHoveredPillar(p.id)}
-                          onBlur={() => setHoveredPillar(null)}
-                          onClick={(event) => handlePillarClick(event, p.id, p.to)}
-                        >
-                          <span>{word}</span>
-                          <span data-pillar-dot={p.id}>.</span>
-                        </Link>
-                      )
-                    })}
-                  </span>
-                </h1>
-              </div>
+        <section
+          ref={heroSectionRef}
+          className="hero-exec"
+          aria-labelledby="hero-exec-title"
+          onClick={(event) => {
+            if (!touchScreen.current || (event.target as Element).closest(".hero-pillar-word")) return
+            tapPreviewRef.current = null
+            lastTapRef.current = event.timeStamp
+            setHoveredPillar(null)
+          }}
+        >
+          <WebGLShader focus={ribbonFocus} tighten={tighten} />
+          <div className="hero-exec-scrim" aria-hidden="true" />
+          <div className="hero-exec-top">
+            <h1 ref={heroTitleRef} id="hero-exec-title" className="hero-exec-display">
+              {renderPillarRow(1)}
+              {renderPillarRow(2)}
+            </h1>
+          </div>
 
-              <div className="hero-exec-foot">
-                <div className="hero-exec-proof">
-                  <span className="hero-proof-dot" aria-hidden="true" />
-                  <span>Custom Systems · 13 Engineering Domains</span>
-                </div>
+          <div className="hero-exec-foot">
+            <div className="hero-exec-proof">
+              <span className="hero-proof-dot" aria-hidden="true" />
+              <span>Custom Systems · 13 Engineering Domains</span>
+            </div>
+          </div>
+        </section>
 
-              </div>
-            </section>
-          }
-          after={
-            <section className="clients-section" aria-labelledby="trusted-by-title">
-              <PixelLogoGrid
-                logos={CLIENT_LOGOS}
-                intro="We build custom business software, AI systems, automation, and secure cloud platforms—tailored around how your company actually operates."
-              />
-            </section>
-          }
-        />
+        <section className="clients-section" aria-labelledby="trusted-by-title">
+          <PixelLogoGrid
+            logos={CLIENT_LOGOS}
+            intro="Custom software, AI, and secure cloud systems—built to fit your business."
+          />
+        </section>
 
         {/* 3. Featured Projects — Full-Bleed Interactive Warp Carousel (no autoplay spin) */}
         <section className="featured-warp-section" aria-labelledby="featured-projects-title">

@@ -61,8 +61,16 @@ export type PillarFlightDetail = {
   ribbon: { left: number; top: number; width: number; height: number }
 }
 
+let flightActive = false
+
+export function setFlightActive(active: boolean) {
+  flightActive = active
+}
+
 export function triggerHomeReturn(pathname: string): boolean {
   if (typeof window === "undefined") return false
+  // Swallow repeat clicks on brand/home links while any transition flight is active.
+  if (flightActive) return true
   if (pathname === "/") return false
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false
 
@@ -91,6 +99,7 @@ export function triggerHomeReturn(pathname: string): boolean {
       fontFamily: cs.fontFamily,
       ribbon: { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight },
     }
+    flightActive = true
     window.dispatchEvent(new CustomEvent<PillarFlightDetail>(PILLAR_FLIGHT_EVENT, { detail }))
     return true
   }
@@ -112,6 +121,7 @@ export function triggerHomeReturn(pathname: string): boolean {
     fontFamily: "inherit",
     ribbon: { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight },
   }
+  flightActive = true
   window.dispatchEvent(new CustomEvent<PillarFlightDetail>(PILLAR_FLIGHT_EVENT, { detail }))
   return true
 }

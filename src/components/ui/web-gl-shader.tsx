@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react"
 
+import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/media"
+
 export type RibbonFocus = "idle" | "ai" | "data" | "security"
 
 const IDLE_DISTORTION = 0.05
@@ -180,8 +182,7 @@ export function WebGLShader({
 
     const maxDpr = getMaxDpr()
 
-    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
-    let reduced = reducedQuery.matches
+    let reduced = prefersReducedMotion()
     let time = 0
     let lastNow = 0
     let gain: [number, number, number] = [1, 1, 1]
@@ -258,10 +259,8 @@ export function WebGLShader({
       gl.drawArrays(gl.TRIANGLES, 0, 6)
     }
 
-    const sgrTrack = canvas.closest<HTMLElement>(".sgr-track")
-    const isCovered = () => sgrTrack?.dataset.sgrCovered === "true"
     const shouldRun = () =>
-      !disposed && !lost && inView && !isCovered() && document.visibilityState === "visible"
+      !disposed && !lost && inView && document.visibilityState === "visible"
 
     const animate = (now: number) => {
       raf = 0
@@ -282,9 +281,9 @@ export function WebGLShader({
       }
     }
 
-    const onMotion = () => {
-      reduced = reducedQuery.matches
-    }
+    const offMotion = subscribeReducedMotion((matches) => {
+      reduced = matches
+    })
 
     const onLost = (event: Event) => {
       event.preventDefault()
@@ -302,15 +301,7 @@ export function WebGLShader({
             syncLoop()
           })
         : null
-    observer?.observe(sgrTrack ?? canvas)
-
-    const coveredObserver =
-      sgrTrack && typeof MutationObserver !== "undefined"
-        ? new MutationObserver(syncLoop)
-        : null
-    if (coveredObserver && sgrTrack) {
-      coveredObserver.observe(sgrTrack, { attributes: true, attributeFilter: ["data-sgr-covered"] })
-    }
+    observer?.observe(canvas)
 
     const resizeObserver =
       canvas.parentElement && typeof ResizeObserver !== "undefined"
@@ -325,7 +316,6 @@ export function WebGLShader({
     syncLoop()
     window.addEventListener("resize", handleResize)
     document.addEventListener("visibilitychange", syncLoop)
-    reducedQuery.addEventListener("change", onMotion)
     canvas.addEventListener("webglcontextlost", onLost)
 
     return () => {
@@ -333,11 +323,10 @@ export function WebGLShader({
       if (activeCanvas === canvas) activeCanvas = null
       if (raf) cancelAnimationFrame(raf)
       observer?.disconnect()
-      coveredObserver?.disconnect()
       resizeObserver?.disconnect()
       window.removeEventListener("resize", handleResize)
       document.removeEventListener("visibilitychange", syncLoop)
-      reducedQuery.removeEventListener("change", onMotion)
+      offMotion()
       canvas.removeEventListener("webglcontextlost", onLost)
       gl.deleteBuffer(vbo)
       gl.deleteVertexArray(vao)

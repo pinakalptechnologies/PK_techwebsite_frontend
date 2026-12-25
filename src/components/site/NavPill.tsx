@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
 import { ArrowLeft, ArrowUpRight, ChevronDown, Plus, Search, X } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 
 import { triggerHomeReturn } from "@/content/pillarThemes"
 import { domains, executivePillars, pillarPathForSlug } from "@/content/site"
+import { prefersReducedMotion } from "@/lib/media"
 
 type MegaMenuKey = "portfolio" | "services" | "technologies"
+
+const MEGA_ORDER: ReadonlyArray<MegaMenuKey> = ["portfolio", "services", "technologies"]
+const MEGA_CLOSE_MS = 240
+const MEGA_EXIT_MS = 280
 
 const PORTFOLIO_LINKS: ReadonlyArray<{ label: string; to: string }> = [
   { label: "ALL PROJECTS", to: "/work" },
@@ -90,10 +95,124 @@ export function NavPill() {
   const [mobileAccordion, setMobileAccordion] = useState<MegaMenuKey | null>(null)
   const [scrolled, setScrolled] = useState(false)
 
+  // Persistent mega-menu shell state for smooth height morph + direction-aware blur-slide switching
+  const [panelPhase, setPanelPhase] = useState<"closed" | "mounting" | "open" | "closing">("closed")
+  const [displayedMega, setDisplayedMega] = useState<MegaMenuKey | null>(null)
+  const [outgoingMega, setOutgoingMega] = useState<{ key: MegaMenuKey; dir: 1 | -1; seq: number } | null>(null)
+  const [enterState, setEnterState] = useState<{ dir: 0 | 1 | -1; seq: number }>({ dir: 0, seq: 0 })
+  const [megaHeight, setMegaHeight] = useState(0)
+  const activePaneRef = useRef<HTMLDivElement>(null)
+  const openRafRef = useRef(0)
+  const closeTimerRef = useRef<number | null>(null)
+  const exitTimerRef = useRef<number | null>(null)
+  const switchSeqRef = useRef(0)
+
   const openKey = activeState?.path === location.pathname ? activeState.key : null
   const mobileOpen = openKey === "__mobile__"
   const megaKey: MegaMenuKey | null =
     openKey === "portfolio" || openKey === "services" || openKey === "technologies" ? openKey : null
+
+  const clearMegaTimers = () => {
+    if (openRafRef.current) {
+      window.cancelAnimationFrame(openRafRef.current)
+      openRafRef.current = 0
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current)
+      exitTimerRef.current = null
+    }
+  }
+
+  useEffect(() => clearMegaTimers, [])
+
+  useEffect(() => {
+    if (!megaKey) {
+      setOutgoingMega(null)
+      setEnterState({ dir: 0, seq: switchSeqRef.current })
+      setPanelPhase((current) => {
+        if (current === "closed" || current === "closing") return current
+        if (prefersReducedMotion()) {
+          clearMegaTimers()
+          setDisplayedMega(null)
+          setMegaHeight(0)
+          return "closed"
+        }
+        clearMegaTimers()
+        closeTimerRef.current = window.setTimeout(() => {
+          closeTimerRef.current = null
+          setPanelPhase("closed")
+          setDisplayedMega(null)
+          setMegaHeight(0)
+        }, MEGA_CLOSE_MS)
+        return "closing"
+      })
+      return
+    }
+
+    if (panelPhase === "closed" || panelPhase === "closing" || !displayedMega) {
+      clearMegaTimers()
+      setOutgoingMega(null)
+      setDisplayedMega(megaKey)
+      setEnterState({ dir: 0, seq: ++switchSeqRef.current })
+      if (prefersReducedMotion()) {
+        setPanelPhase("open")
+        return
+      }
+      setPanelPhase("mounting")
+      openRafRef.current = window.requestAnimationFrame(() => {
+        openRafRef.current = window.requestAnimationFrame(() => {
+          openRafRef.current = 0
+          setPanelPhase("open")
+        })
+      })
+      return
+    }
+
+    if (displayedMega !== megaKey) {
+      const prevIdx = MEGA_ORDER.indexOf(displayedMega)
+      const nextIdx = MEGA_ORDER.indexOf(megaKey)
+      const dir: 1 | -1 = nextIdx >= prevIdx ? 1 : -1
+      const seq = ++switchSeqRef.current
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current)
+        exitTimerRef.current = null
+      }
+      if (prefersReducedMotion()) {
+        setOutgoingMega(null)
+        setDisplayedMega(megaKey)
+        setEnterState({ dir: 0, seq })
+      } else {
+        setOutgoingMega({ key: displayedMega, dir, seq })
+        setDisplayedMega(megaKey)
+        setEnterState({ dir, seq })
+        exitTimerRef.current = window.setTimeout(() => {
+          exitTimerRef.current = null
+          setOutgoingMega((curr) => (curr?.seq === seq ? null : curr))
+        }, MEGA_EXIT_MS)
+      }
+      if (panelPhase !== "open") setPanelPhase("open")
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [megaKey])
+
+  // Measure the active pane height so opening, closing, AND switching menus morph smoothly.
+  useLayoutEffect(() => {
+    if (panelPhase === "closed" || !displayedMega) return
+    const measure = () => {
+      const pane = activePaneRef.current
+      if (!pane) return
+      const cap = Math.max(220, window.innerHeight - 92)
+      const next = Math.min(pane.scrollHeight, cap)
+      setMegaHeight((prev) => (prev === next ? prev : next))
+    }
+    measure()
+    window.addEventListener("resize", measure, { passive: true })
+    return () => window.removeEventListener("resize", measure)
+  }, [panelPhase, displayedMega])
   const normalizedPath = location.pathname.replace(/\/+$/, "") || "/"
   const activeTab: MegaMenuKey | "about" | null =
     normalizedPath === "/work" || normalizedPath.startsWith("/work/")
@@ -114,17 +233,12 @@ export function NavPill() {
     if (typeof window === "undefined") return
     let raf = 0
     const applyScroll = () => {
-      const y = window.scrollY
-      setScrolled(y > 0)
-      if (containerRef.current) {
-        const progress = Math.min(Math.max(y / 560, 0), 1)
-        containerRef.current.style.setProperty("--nav-scroll", progress.toFixed(3))
-      }
       raf = 0
+      const next = window.scrollY > 10
+      setScrolled((prev) => (prev === next ? prev : next))
     }
     const onScroll = () => {
-      if (raf) return
-      raf = requestAnimationFrame(applyScroll)
+      if (!raf) raf = requestAnimationFrame(applyScroll)
     }
     applyScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
@@ -190,6 +304,185 @@ export function NavPill() {
       window.dispatchEvent(new CustomEvent("pinakalp:open-search"))
     }
   }
+
+  const renderMegaContent = (key: MegaMenuKey) => {
+    if (key === "services") {
+      return (
+        <>
+          <div className="nav-mega-left">
+            <div>
+              <h3 className="nav-mega-title">SERVICES</h3>
+            </div>
+            <div className="nav-mega-foot">
+              <p>
+                We engineer custom browser software, applied AI, resilient data pipelines, and secure cloud platforms
+                tailored around how your company operates.
+              </p>
+              <Link to="/services" onClick={closeMenus}>
+                Explore all services →
+              </Link>
+            </div>
+          </div>
+
+          <div className="nav-mega-cols is-services-4col">
+            {executivePillars.map((pillar) => {
+              const pillarDomains = domains.filter((d) => d.pillarSlug === pillar.slug)
+              const pillarPath = pillarPathForSlug(pillar.slug)
+              return (
+                <div key={pillar.slug} className="nav-mega-group">
+                  <Link to={pillarPath} className="nav-mega-cat" onClick={closeMenus}>
+                    {pillar.title.toUpperCase()}
+                  </Link>
+                  <ul>
+                    {pillarDomains.map((dom) => (
+                      <li key={dom.id}>
+                        <Link to={`${pillarPath}#${dom.id}`} onClick={closeMenus}>
+                          <span className="nav-mega-bullet" aria-hidden="true" />
+                          <span>{dom.shortTitle}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            })}
+          </div>
+
+          <aside className="nav-mega-spotlight">
+            <span className="mono-tag">PRECISION SYSTEMS</span>
+            <h4>4 Pillars · 13 Sectors</h4>
+            <p className="nav-mega-spotlight-detail">
+              Browser, cloud, API, and extension engineering scoped around your exact workflows with zero infra markup.
+            </p>
+            <ul className="nav-mega-spotlight-tags">
+              <li className="mono-tag">Software</li>
+              <li className="mono-tag">AI</li>
+              <li className="mono-tag">Data</li>
+              <li className="mono-tag">Security</li>
+            </ul>
+            <Link className="nav-mega-spotlight-cta" to="/services" onClick={closeMenus}>
+              <span>Open Services Directory</span>
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+          </aside>
+        </>
+      )
+    }
+
+    if (key === "portfolio") {
+      return (
+        <>
+          <div className="nav-mega-left">
+            <div>
+              <h3 className="nav-mega-title">PORTFOLIO</h3>
+            </div>
+            <div className="nav-mega-foot">
+              <p>
+                Production engineering case studies across multi-plant ERP, private AI safety, and high-throughput data
+                extraction.
+              </p>
+              <Link to="/work" onClick={closeMenus}>
+                View all work →
+              </Link>
+            </div>
+          </div>
+
+          <div className="nav-mega-cols is-portfolio-3col">
+            {PORTFOLIO_LINKS.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                className="nav-mega-portfolio-link"
+                onClick={closeMenus}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+
+          <aside className="nav-mega-spotlight">
+            <span className="mono-tag">FLAGSHIP PROOF</span>
+            <h4>Multi-Plant Steel Manufacturing ERP</h4>
+            <p className="nav-mega-spotlight-metric">15% raw-material margin leakage eliminated</p>
+            <p className="nav-mega-spotlight-detail">
+              Unified plant stock, approvals, and dispatch billing across factories inside one shared browser ledger.
+            </p>
+            <ul className="nav-mega-spotlight-tags">
+              <li className="mono-tag">Software</li>
+              <li className="mono-tag">PostgreSQL</li>
+              <li className="mono-tag">RBAC</li>
+            </ul>
+            <Link className="nav-mega-spotlight-cta" to="/work#steel-erp" onClick={closeMenus}>
+              <span>View Case Study</span>
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+          </aside>
+        </>
+      )
+    }
+
+    return (
+      <>
+        <div className="nav-mega-left">
+          <div>
+            <h3 className="nav-mega-title">TECHNOLOGIES</h3>
+          </div>
+          <div className="nav-mega-foot">
+            <p>
+              Delivered purely across web browsers, cloud servers, APIs, and extensions—never native mobile or
+              desktop binaries.
+            </p>
+            <Link to="/services" onClick={closeMenus}>
+              Inspect capabilities →
+            </Link>
+          </div>
+        </div>
+
+        <div className="nav-mega-cols is-tech-3col">
+          {TECH_CATEGORIES.map((cat) => (
+            <div key={cat.title} className="nav-mega-group">
+              <Link to={cat.to} className="nav-mega-cat" onClick={closeMenus}>
+                {cat.title}
+              </Link>
+              <ul>
+                {cat.items.map((tech) => (
+                  <li key={tech}>
+                    <Link to={cat.to} onClick={closeMenus}>
+                      <span className="nav-mega-bullet" aria-hidden="true" />
+                      <span>{tech}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <aside className="nav-mega-spotlight">
+          <span className="mono-tag">CUSTOM ARCHITECTURE</span>
+          <h4>Scope Your Stack</h4>
+          <p className="nav-mega-spotlight-detail">
+            Every cloud server, GPU instance, and third-party API stays registered on your accounts at direct pass-through cost.
+          </p>
+          <ul className="nav-mega-spotlight-tags">
+            <li className="mono-tag">Zero Infra Markup</li>
+            <li className="mono-tag">Browser &amp; Cloud</li>
+          </ul>
+          <Link className="nav-mega-spotlight-cta" to="/request" onClick={closeMenus}>
+            <span>Book Architecture Call</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </Link>
+        </aside>
+      </>
+    )
+  }
+
+  const megaAriaLabel =
+    displayedMega === "services"
+      ? "Services across 4 pillars and 13 sectors"
+      : displayedMega === "portfolio"
+        ? "Pinakalp production work and case studies"
+        : "Pinakalp engineering technology stack"
 
   const menuItems: ReadonlyArray<{ key: MegaMenuKey; label: string }> = [
     { key: "portfolio", label: "PORTFOLIO" },
@@ -259,10 +552,10 @@ export function NavPill() {
             type="button"
             className="nav-search-pill"
             aria-label="Search domains and services"
+            aria-haspopup="dialog"
             onClick={openSearch}
           >
-            <Search size={14} aria-hidden="true" />
-            <span>Search</span>
+            <Search size={15} aria-hidden="true" />
           </button>
 
           <button
@@ -288,191 +581,37 @@ export function NavPill() {
         </div>
       </div>
 
-      {/* Mega-Menu 1: SERVICES + (img 4: 4 Pillars as headings + ONLY 13 sectors below) */}
-      {megaKey === "services" ? (
+      {/* Persistent smoked liquid-glass mega-menu shell with smooth height morph & direction-aware blur-slide */}
+      {panelPhase !== "closed" && displayedMega ? (
         <div
-          id="nav-mega-services"
-          className="nav-mega"
+          id={`nav-mega-${displayedMega}`}
+          className={panelPhase === "open" ? "nav-mega is-open" : "nav-mega"}
           role="region"
-          aria-label="Services across 4 pillars and 13 sectors"
+          aria-label={megaAriaLabel}
+          style={{ height: panelPhase === "open" ? `${megaHeight}px` : "0px" }}
         >
-          <div className="nav-mega-left">
-            <div>
-              <h3 className="nav-mega-title">SERVICES</h3>
+          {outgoingMega ? (
+            <div
+              key={`out-${outgoingMega.seq}-${outgoingMega.key}`}
+              className={outgoingMega.dir === 1 ? "nav-mega-pane is-exit-left" : "nav-mega-pane is-exit-right"}
+              aria-hidden="true"
+            >
+              {renderMegaContent(outgoingMega.key)}
             </div>
-            <div className="nav-mega-foot">
-              <p>
-                We engineer custom browser software, applied AI, resilient data pipelines, and secure cloud platforms
-                tailored around how your company operates.
-              </p>
-              <Link to="/services" onClick={closeMenus}>
-                Explore all services →
-              </Link>
-            </div>
+          ) : null}
+          <div
+            key={`in-${enterState.seq}-${displayedMega}`}
+            ref={activePaneRef}
+            className={[
+              "nav-mega-pane",
+              enterState.dir === 1 ? "is-enter-from-right" : "",
+              enterState.dir === -1 ? "is-enter-from-left" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            {renderMegaContent(displayedMega)}
           </div>
-
-          <div className="nav-mega-cols is-services-4col">
-            {executivePillars.map((pillar) => {
-              const pillarDomains = domains.filter((d) => d.pillarSlug === pillar.slug)
-              const pillarPath = pillarPathForSlug(pillar.slug)
-              return (
-                <div key={pillar.slug} className="nav-mega-group">
-                  <Link
-                    to={pillarPath}
-                    className="nav-mega-cat"
-                    onClick={closeMenus}
-                  >
-                    {pillar.title.toUpperCase()}
-                  </Link>
-                  <ul>
-                    {pillarDomains.map((dom) => (
-                      <li key={dom.id}>
-                        <Link to={`${pillarPath}#${dom.id}`} onClick={closeMenus}>
-                          <span className="nav-mega-bullet" aria-hidden="true" />
-                          <span>{dom.shortTitle}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            })}
-          </div>
-
-          <aside className="nav-mega-spotlight">
-            <span className="mono-tag">PRECISION SYSTEMS</span>
-            <h4>4 Pillars · 13 Sectors</h4>
-            <p className="nav-mega-spotlight-detail">
-              Browser, cloud, API, and extension engineering scoped around your exact workflows with zero infra markup.
-            </p>
-            <ul className="nav-mega-spotlight-tags">
-              <li className="mono-tag">Software</li>
-              <li className="mono-tag">AI</li>
-              <li className="mono-tag">Data</li>
-              <li className="mono-tag">Security</li>
-            </ul>
-            <Link className="nav-mega-spotlight-cta" to="/services" onClick={closeMenus}>
-              <span>Open Services Directory</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </aside>
-        </div>
-      ) : null}
-
-      {/* Mega-Menu 2: PORTFOLIO + (img 5: verified Pinakalp work & capabilities) */}
-      {megaKey === "portfolio" ? (
-        <div
-          id="nav-mega-portfolio"
-          className="nav-mega"
-          role="region"
-          aria-label="Pinakalp production work and case studies"
-        >
-          <div className="nav-mega-left">
-            <div>
-              <h3 className="nav-mega-title">PORTFOLIO</h3>
-            </div>
-            <div className="nav-mega-foot">
-              <p>
-                Production engineering case studies across multi-plant ERP, private AI safety, and high-throughput data
-                extraction.
-              </p>
-              <Link to="/work" onClick={closeMenus}>
-                View all work →
-              </Link>
-            </div>
-          </div>
-
-          <div className="nav-mega-cols is-portfolio-3col">
-            {PORTFOLIO_LINKS.map((item) => (
-              <Link
-                key={item.label}
-                to={item.to}
-                className="nav-mega-portfolio-link"
-                onClick={closeMenus}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
-
-          <aside className="nav-mega-spotlight">
-            <span className="mono-tag">FLAGSHIP PROOF</span>
-            <h4>Multi-Plant Steel Manufacturing ERP</h4>
-            <p className="nav-mega-spotlight-metric">15% raw-material margin leakage eliminated</p>
-            <p className="nav-mega-spotlight-detail">
-              Unified plant stock, approvals, and dispatch billing across factories inside one shared browser ledger.
-            </p>
-            <ul className="nav-mega-spotlight-tags">
-              <li className="mono-tag">Software</li>
-              <li className="mono-tag">PostgreSQL</li>
-              <li className="mono-tag">RBAC</li>
-            </ul>
-            <Link className="nav-mega-spotlight-cta" to="/work#steel-erp" onClick={closeMenus}>
-              <span>View Case Study</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </aside>
-        </div>
-      ) : null}
-
-      {/* Mega-Menu 3: TECHNOLOGIES + (img 6: real stack categories) */}
-      {megaKey === "technologies" ? (
-        <div
-          id="nav-mega-technologies"
-          className="nav-mega"
-          role="region"
-          aria-label="Pinakalp engineering technology stack"
-        >
-          <div className="nav-mega-left">
-            <div>
-              <h3 className="nav-mega-title">TECHNOLOGIES</h3>
-            </div>
-            <div className="nav-mega-foot">
-              <p>
-                Delivered purely across web browsers, cloud servers, APIs, and extensions—never native mobile or
-                desktop binaries.
-              </p>
-              <Link to="/services" onClick={closeMenus}>
-                Inspect capabilities →
-              </Link>
-            </div>
-          </div>
-
-          <div className="nav-mega-cols is-tech-3col">
-            {TECH_CATEGORIES.map((cat) => (
-              <div key={cat.title} className="nav-mega-group">
-                <Link to={cat.to} className="nav-mega-cat" onClick={closeMenus}>
-                  {cat.title}
-                </Link>
-                <ul>
-                  {cat.items.map((tech) => (
-                    <li key={tech}>
-                      <Link to={cat.to} onClick={closeMenus}>
-                        <span className="nav-mega-bullet" aria-hidden="true" />
-                        <span>{tech}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          <aside className="nav-mega-spotlight">
-            <span className="mono-tag">CUSTOM ARCHITECTURE</span>
-            <h4>Scope Your Stack</h4>
-            <p className="nav-mega-spotlight-detail">
-              Every cloud server, GPU instance, and third-party API stays registered on your accounts at direct pass-through cost.
-            </p>
-            <ul className="nav-mega-spotlight-tags">
-              <li className="mono-tag">Zero Infra Markup</li>
-              <li className="mono-tag">Browser &amp; Cloud</li>
-            </ul>
-            <Link className="nav-mega-spotlight-cta" to="/request" onClick={closeMenus}>
-              <span>Book Architecture Call</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </aside>
         </div>
       ) : null}
 
