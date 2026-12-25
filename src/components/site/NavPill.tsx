@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom"
 import { triggerHomeReturn } from "@/content/pillarThemes"
 import { domains, executivePillars, pillarPathForSlug } from "@/content/site"
 import { prefersReducedMotion } from "@/lib/media"
+import { readReceipt, subscribeReceipt } from "@/lib/requestReceipt"
 
 type MegaMenuKey = "portfolio" | "services" | "technologies"
 
@@ -94,6 +95,7 @@ export function NavPill() {
   const [activeState, setActiveState] = useState<{ path: string; key: string } | null>(null)
   const [mobileAccordion, setMobileAccordion] = useState<MegaMenuKey | null>(null)
   const [scrolled, setScrolled] = useState(false)
+  const [hasReceipt, setHasReceipt] = useState(false)
 
   // Persistent mega-menu shell state for smooth height morph + direction-aware blur-slide switching
   const [panelPhase, setPanelPhase] = useState<"closed" | "mounting" | "open" | "closing">("closed")
@@ -228,6 +230,12 @@ export function NavPill() {
             ? "technologies"
             : null
   const onRequestPage = normalizedPath === "/request"
+
+  useEffect(() => {
+    const syncReceipt = () => setHasReceipt(Boolean(readReceipt()))
+    syncReceipt()
+    return subscribeReceipt(syncReceipt)
+  }, [])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -574,8 +582,16 @@ export function NavPill() {
               <span>Home</span>
             </Link>
           ) : (
-            <Link className="twin-pill twin-pill-compact" to="/request" onClick={closeMenus}>
-              <span className="twin-pill-label">Let's talk</span>
+            <Link
+              className="twin-pill twin-pill-compact"
+              to="/request"
+              aria-label={hasReceipt ? "Let's talk — request received" : undefined}
+              onClick={closeMenus}
+            >
+              <span className="twin-pill-label">
+                Let's talk
+                {hasReceipt ? <span className="nav-talk-dot" aria-hidden="true" /> : null}
+              </span>
             </Link>
           )}
         </div>
