@@ -53,6 +53,31 @@ export const subscribeReducedMotion = (listener: Listener) => subscribeMedia(RED
 export const subscribeFinePointer = (listener: Listener) => subscribeMedia(FINE_POINTER_QUERY, listener)
 export const subscribeTouchHoverNone = (listener: Listener) => subscribeMedia(TOUCH_HOVER_NONE_QUERY, listener)
 
+let cachedSoftwareGpu: boolean | null = null
+
+/** Detect software/SwiftShader WebGL renderers once so DPR stays clamped to 1x. */
+export function isSoftwareGpu(gl?: WebGL2RenderingContext | WebGLRenderingContext | null): boolean {
+  if (cachedSoftwareGpu !== null) return cachedSoftwareGpu
+  if (!gl) return false
+  try {
+    const ext = gl.getExtension("WEBGL_debug_renderer_info")
+    const renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? "") : String(gl.getParameter(gl.RENDERER) ?? "")
+    cachedSoftwareGpu = /swiftshader|llvmpipe|software|warp|basic render/i.test(renderer)
+    return cachedSoftwareGpu
+  } catch {
+    return false
+  }
+}
+
+/** Shared DPR cap for WebGL surfaces: 1x on low-core, low-RAM, or software GPUs. */
+export function getMaxDpr(defaultMax = 1.5, gl?: WebGL2RenderingContext | WebGLRenderingContext | null): number {
+  if (typeof navigator === "undefined") return defaultMax
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  const lowCores = typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency <= 4
+  const lowMem = typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4
+  return lowCores || lowMem || isSoftwareGpu(gl) ? 1 : defaultMax
+}
+
 /** Fetch and decode an image URL once into the browser cache. Skips when Data Saver is enabled. */
 export function preloadAndDecodeImage(src: string | undefined): Promise<void> {
   if (!src || typeof Image === "undefined") return Promise.resolve()

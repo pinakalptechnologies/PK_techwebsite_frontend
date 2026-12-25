@@ -10,6 +10,7 @@ import {
   settlePillarAssembly,
   type PillarFlightDetail,
 } from "@/content/pillarThemes"
+import { prefersReducedMotion } from "@/lib/media"
 
 const FLIGHT_MS = 1150
 const SWEEP_MS = 560
@@ -135,11 +136,12 @@ function roundedPoints(x: number, y: number, w: number, h: number, r: number) {
   ]
 }
 
-function ripple(points: Pt[], loopAt: number, time: number) {
-  const out: Pt[] = []
-  for (let i = 0; i < points.length; i++) {
-    const prev = points[Math.max(0, i - 1)]
-    const next = points[Math.min(points.length - 1, i + 1)]
+function rippleInto(points: Pt[], loopAt: number, time: number, out: Pt[]) {
+  const lenPts = points.length
+  out.length = lenPts
+  for (let i = 0; i < lenPts; i++) {
+    const prev = points[i > 0 ? i - 1 : 0]
+    const next = points[i < lenPts - 1 ? i + 1 : lenPts - 1]
     const tx = next.x - prev.x
     const ty = next.y - prev.y
     const len = Math.hypot(tx, ty) || 1
@@ -147,12 +149,16 @@ function ripple(points: Pt[], loopAt: number, time: number) {
     const startPin = Math.min(1, i / 5)
     const damp = (1 - approach) * (1 - approach) * startPin
     const amp = Math.sin(i * 0.55 - time * 0.004) * 8 * damp
-    out.push({
-      x: points[i].x + (-ty / len) * amp,
-      y: points[i].y + (tx / len) * amp,
-    })
+    const slot = out[i]
+    const nx = points[i].x + (-ty / len) * amp
+    const ny = points[i].y + (tx / len) * amp
+    if (slot) {
+      slot.x = nx
+      slot.y = ny
+    } else {
+      out[i] = { x: nx, y: ny }
+    }
   }
-  return out
 }
 
 function periodCenter(node: HTMLElement, ctx: CanvasRenderingContext2D | null): Pt {
@@ -191,27 +197,26 @@ function paintStrand(
 ) {
   if (points.length < 2 || windowEnd <= windowStart) return
   const last = points.length - 1
-  const idxs: number[] = []
-  for (let i = 0; i <= last; i++) {
-    const u = i / last
-    if (u >= windowStart && u <= windowEnd) idxs.push(i)
-  }
-  if (idxs.length < 2) return
+  const firstIdx = Math.max(0, Math.ceil(windowStart * last))
+  const lastIdx = Math.min(last, Math.floor(windowEnd * last))
+  const count = lastIdx - firstIdx + 1
+  if (count < 2) return
   ctx.lineCap = "round"
   ctx.lineJoin = "round"
   const bands = 6
-  for (const pass of PASSES) {
+  for (let p = 0; p < PASSES.length; p++) {
+    const pass = PASSES[p]
     for (let band = 0; band < bands; band++) {
-      const from = Math.floor(((idxs.length - 1) * band) / bands)
-      const to = Math.floor(((idxs.length - 1) * (band + 1)) / bands)
+      const from = firstIdx + Math.floor(((count - 1) * band) / bands)
+      const to = firstIdx + Math.floor(((count - 1) * (band + 1)) / bands)
       if (to <= from) continue
       const local = (band + 0.5) / bands
       const taper = Math.sin(Math.PI * local)
-      const u = idxs[Math.floor((from + to) / 2)] / last
+      const u = ((from + to) >> 1) / last
       const [r, g, b] = colorAt(u)
       ctx.beginPath()
-      ctx.moveTo(points[idxs[from]].x, points[idxs[from]].y)
-      for (let k = from + 1; k <= to; k++) ctx.lineTo(points[idxs[k]].x, points[idxs[k]].y)
+      ctx.moveTo(points[from].x, points[from].y)
+      for (let k = from + 1; k <= to; k++) ctx.lineTo(points[k].x, points[k].y)
       ctx.strokeStyle = `rgba(${r | 0},${g | 0},${b | 0},${pass.alpha * taper * shimmer})`
       ctx.lineWidth = pass.width * (0.34 + 0.66 * taper)
       ctx.stroke()
@@ -268,7 +273,7 @@ export function PillarTransitionOverlay({
     const timers: number[] = []
     const frames: number[] = []
     const streams: Stream[] = []
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduced = prefersReducedMotion()
     const startedAt = performance.now()
     const p0: Pt = { x: detail.rect.left, y: detail.rect.top }
     const destEst = estimateDest(window.innerWidth, detail)
@@ -483,6 +488,7 @@ export function PillarTransitionOverlay({
     const canvas = canvasRef.current
     const ctx = canvas?.getContext("2d") ?? null
     let paint = 0
+    const rippleScratch: Pt[] = []
     const draw = (now: number) => {
       if (cancelled || !canvas || !ctx) return
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -498,18 +504,21 @@ export function PillarTransitionOverlay({
       ctx.clearRect(0, 0, width, height)
       ctx.globalCompositeOperation = "lighter"
 
-      for (const stream of streams) {
+      const colorAt = (u: number) => mix(colors[0], colors[1], theme.id === "ai" ? 0.35 + u * 0.65 : u)
+      const shimmer = 0.9 + 0.1 * Math.sin(now * 0.003)
+      for (let s = 0; s < streams.length; s++) {
+        const stream = streams[s]
         const head = ((now - stream.born) / TRAVEL_MS) * 1.35
         if (head <= 0) continue
         const wake = 0.24
-        const points = ripple(stream.points, stream.loopAt, now)
+        rippleInto(stream.points, stream.loopAt, now, rippleScratch)
         paintStrand(
           ctx,
-          points,
-          (u) => mix(colors[0], colors[1], theme.id === "ai" ? 0.35 + u * 0.65 : u),
+          rippleScratch,
+          colorAt,
           Math.max(0, head - wake),
           Math.min(1, head),
-          0.9 + 0.1 * Math.sin(now * 0.003),
+          shimmer,
         )
       }
       paint = window.requestAnimationFrame(draw)

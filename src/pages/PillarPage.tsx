@@ -5,6 +5,8 @@ import { Link, useLocation } from "react-router-dom"
 import { SeoHead } from "@/components/site/SeoHead"
 import { PILLAR_ASSEMBLED_EVENT, peekPillarAssembly, peekPillarAssemblySettled, pillarThemeByPath, takePillarAssembly } from "@/content/pillarThemes"
 import { SITE_URL, domains, executivePillars, serviceSlug } from "@/content/site"
+import { prefersReducedMotion } from "@/lib/media"
+import { useSpotlight } from "@/lib/useSpotlight"
 
 export function PillarPage() {
   const location = useLocation()
@@ -43,8 +45,7 @@ export function PillarPage() {
     const raf = window.requestAnimationFrame(() => {
       const target = document.getElementById(decoded)
       if (!target) return
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" })
+      target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" })
       setPulsedId(decoded)
       clearTimer = window.setTimeout(() => {
         setPulsedId((current) => (current === decoded ? null : current))
@@ -58,76 +59,7 @@ export function PillarPage() {
   }, [location.hash, location.pathname, page])
 
   // Tight cursor-origin border spotlight glow across service cards
-  useEffect(() => {
-    const root = rootRef.current
-    if (!root || typeof window === "undefined") return
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    if (!fine) return
-
-    const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-pillar-spot]"))
-    if (cards.length === 0) return
-
-    let raf = 0
-    let lastX = -9999
-    let lastY = -9999
-    let rects: DOMRect[] | null = null
-
-    const invalidateRects = () => {
-      rects = null
-    }
-
-    const update = () => {
-      raf = 0
-      if (!rects) rects = cards.map((card) => card.getBoundingClientRect())
-      const radius = 150
-      for (let i = 0; i < cards.length; i++) {
-        const card = cards[i]
-        const rect = rects[i]
-        const dx = Math.max(rect.left - lastX, 0, lastX - rect.right)
-        const dy = Math.max(rect.top - lastY, 0, lastY - rect.bottom)
-        const dist = Math.hypot(dx, dy)
-        if (dist <= radius) {
-          const proximity = 1 - dist / radius
-          card.style.setProperty("--spot-x", `${(lastX - rect.left).toFixed(1)}px`)
-          card.style.setProperty("--spot-y", `${(lastY - rect.top).toFixed(1)}px`)
-          card.style.setProperty("--spot-o", proximity.toFixed(3))
-        } else {
-          card.style.setProperty("--spot-o", "0")
-        }
-      }
-    }
-
-    const onMove = (event: PointerEvent) => {
-      lastX = event.clientX
-      lastY = event.clientY
-      if (!raf) raf = window.requestAnimationFrame(update)
-    }
-
-    const clear = () => {
-      if (raf) {
-        window.cancelAnimationFrame(raf)
-        raf = 0
-      }
-      lastX = -9999
-      lastY = -9999
-      rects = null
-      for (const card of cards) {
-        card.style.setProperty("--spot-o", "0")
-      }
-    }
-
-    root.addEventListener("pointermove", onMove, { passive: true })
-    root.addEventListener("pointerleave", clear)
-    window.addEventListener("scroll", invalidateRects, { passive: true })
-    window.addEventListener("resize", invalidateRects, { passive: true })
-    return () => {
-      if (raf) window.cancelAnimationFrame(raf)
-      root.removeEventListener("pointermove", onMove)
-      root.removeEventListener("pointerleave", clear)
-      window.removeEventListener("scroll", invalidateRects)
-      window.removeEventListener("resize", invalidateRects)
-    }
-  }, [page?.id])
+  useSpotlight(rootRef, "[data-pillar-spot]", 150, page?.id)
 
   if (!page) return null
   const pillar = executivePillars.find((item) => item.slug === page.slug)
@@ -141,8 +73,7 @@ export function PillarPage() {
   const jumpToDomain = (domainId: string) => {
     const el = document.getElementById(domainId)
     if (!el) return
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" })
+    el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" })
     window.history.replaceState(null, "", `#${domainId}`)
     setPulsedId(domainId)
     window.setTimeout(() => {

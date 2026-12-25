@@ -11,7 +11,6 @@ import {
 } from "react"
 import { ArrowRight, Check, Copy } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
-import { toast } from "sonner"
 
 import { SeoHead } from "@/components/site/SeoHead"
 import { Input } from "@/components/ui/input"
@@ -30,7 +29,7 @@ import {
   type RequestReceipt,
 } from "@/lib/requestReceipt"
 
-// three.js lives in this chunk. The hills are decorative, so a failed download must not take the form down.
+// Lean WebGL2 terrain shader lives in this chunk (no Three.js dependency).
 const LazyGLSLHills = lazy<ComponentType<{ className?: string }>>(() =>
   import("@/components/ui/glsl-hills")
     .then((module) => ({ default: module.GLSLHills }))
@@ -79,6 +78,7 @@ export function RequestPage({ Hills = LazyGLSLHills }: { Hills?: ComponentType<{
   const [receipt, setReceipt] = useState<RequestReceipt | null>(null)
   const [instantSeal, setInstantSeal] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState("")
   const dossierHeadingRef = useRef<HTMLHeadingElement>(null)
   const copyTimerRef = useRef<number | null>(null)
   const focusTimerRef = useRef<number | null>(null)
@@ -106,6 +106,7 @@ export function RequestPage({ Hills = LazyGLSLHills }: { Hills?: ComponentType<{
 
   async function onCopyReference() {
     if (!receipt?.clientId) return
+    setCopyError("")
     try {
       await navigator.clipboard.writeText(receipt.clientId)
       setCopied(true)
@@ -115,7 +116,7 @@ export function RequestPage({ Hills = LazyGLSLHills }: { Hills?: ComponentType<{
         setCopied(false)
       }, 1800)
     } catch {
-      toast.error("Could not copy reference ID")
+      setCopyError("Could not copy reference ID")
     }
   }
 
@@ -130,6 +131,7 @@ export function RequestPage({ Hills = LazyGLSLHills }: { Hills?: ComponentType<{
     }
     clearReceipt()
     setCopied(false)
+    setCopyError("")
     setInstantSeal(false)
     setReceipt(null)
     setError("")
@@ -208,7 +210,6 @@ export function RequestPage({ Hills = LazyGLSLHills }: { Hills?: ComponentType<{
     } catch (err) {
       const text = err instanceof Error ? err.message : "Could not save that request"
       setError(text)
-      toast.error(text)
     } finally {
       setSaving(false)
     }
@@ -519,6 +520,7 @@ export function RequestPage({ Hills = LazyGLSLHills }: { Hills?: ComponentType<{
                       >
                         Send another request
                       </button>
+                      {copyError ? <p className="sheet-error" role="alert">{copyError}</p> : null}
                     </div>
                   ) : null}
                 </div>

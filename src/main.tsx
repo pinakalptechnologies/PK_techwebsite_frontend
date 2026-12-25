@@ -4,7 +4,6 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { BrowserRouter } from "react-router-dom"
 
-import { Toaster } from "@/components/ui/sonner"
 import App, { loadInitialPage } from "@/App.tsx"
 import "./index.css"
 
@@ -16,7 +15,6 @@ void loadInitialPage(window.location.pathname)
       <StrictMode>
         <BrowserRouter>
           <App pages={pages} />
-          <Toaster />
         </BrowserRouter>
       </StrictMode>,
     )

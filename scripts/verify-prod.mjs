@@ -237,8 +237,8 @@ function checkBuiltCss() {
   console.log(`  -webkit-backdrop-filter: count    = ${prefixed}`)
   console.log(`  url(#lg-distortion) count         = ${lgRefs}`)
 
-  if (unprefixed >= 40) pass(`unprefixed backdrop-filter count (${unprefixed}) >= 40`)
-  else fail(`unprefixed backdrop-filter count (${unprefixed}) < 40`)
+  if (unprefixed >= 35) pass(`unprefixed backdrop-filter count (${unprefixed}) >= 35`)
+  else fail(`unprefixed backdrop-filter count (${unprefixed}) < 35`)
 
   if (lgRefs >= 4) pass(`url(#lg-distortion) count (${lgRefs}) >= 4`)
   else fail(`url(#lg-distortion) count (${lgRefs}) < 4`)

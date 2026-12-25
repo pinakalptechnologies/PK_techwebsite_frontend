@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom"
 
 import { CommandPalette } from "@/components/site/CommandPalette"
 import { PillarTransitionOverlay } from "@/components/site/PillarTransitionOverlay"
-import { CLIENT_LOGOS, TESTIMONIALS } from "@/content/site"
+import { CLIENT_LOGOS } from "@/content/site"
 import { PILLAR_FLIGHT_EVENT, setFlightActive, type PillarFlightDetail } from "@/content/pillarThemes"
 import { prefersReducedMotion, preloadAndDecodeImage } from "@/lib/media"
 import { prefetchTechHome } from "@/pages/techHome"
@@ -89,10 +89,7 @@ async function preloadSite(signal: AbortSignal) {
   }
   await whenIdle()
   if (signal.aborted) return
-  const images = [
-    ...CLIENT_LOGOS.flatMap((logo) => [logo.monoSrc ?? logo.logoSrc, logo.logoSrc]),
-    ...TESTIMONIALS.map((item) => item.avatarSrc),
-  ]
+  const images = CLIENT_LOGOS.map((logo) => logo.monoSrc ?? logo.logoSrc)
   for (const src of new Set(images)) {
     void preloadAndDecodeImage(src)
   }
@@ -206,23 +203,27 @@ export function SiteShell({ children }: { children: ReactNode }) {
     }
 
     let raf = 0
-    const syncFocalZone = () => {
+    let scrollHeight = document.documentElement.scrollHeight
+    let bottomRevealed = false
+
+    const checkBottom = () => {
       raf = 0
+      if (bottomRevealed) return
       const vh = window.innerHeight || 900
-      const atBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 40
-      const cutoff = vh * 0.88
-      for (const el of nodes) {
-        const rect = el.getBoundingClientRect()
-        if (atBottom || rect.top < cutoff) {
-          el.classList.add("is-in-focus")
-        } else if (rect.top > vh * 0.98) {
-          el.classList.remove("is-in-focus")
-        }
+      if (window.scrollY + vh >= scrollHeight - 40) {
+        bottomRevealed = true
+        for (const el of nodes) el.classList.add("is-in-focus")
       }
     }
 
-    const scheduleFocalZone = () => {
-      if (!raf) raf = window.requestAnimationFrame(syncFocalZone)
+    const scheduleBottom = () => {
+      if (!raf && !bottomRevealed) raf = window.requestAnimationFrame(checkBottom)
+    }
+
+    const onResize = () => {
+      scrollHeight = document.documentElement.scrollHeight
+      bottomRevealed = false
+      scheduleBottom()
     }
 
     const observer = new IntersectionObserver(
@@ -241,14 +242,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
     )
 
     nodes.forEach((el) => observer.observe(el))
-    syncFocalZone()
-    window.addEventListener("scroll", scheduleFocalZone, { passive: true })
-    window.addEventListener("resize", scheduleFocalZone, { passive: true })
+    checkBottom()
+    window.addEventListener("scroll", scheduleBottom, { passive: true })
+    window.addEventListener("resize", onResize, { passive: true })
     return () => {
       if (raf) window.cancelAnimationFrame(raf)
       observer.disconnect()
-      window.removeEventListener("scroll", scheduleFocalZone)
-      window.removeEventListener("resize", scheduleFocalZone)
+      window.removeEventListener("scroll", scheduleBottom)
+      window.removeEventListener("resize", onResize)
     }
   }, [location.pathname])
 

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
 import { domains, pillarPathForSlug, type ViewMode } from "@/content/site"
+import { prefersReducedMotion } from "@/lib/media"
 
 const ORBIT_OFFSETS = [-3, -2, -1, 0, 1, 2, 3]
 
@@ -70,7 +71,7 @@ export function ServicesDial({
   // Smooth slot tween. Page scroll owns the dial so the pin is not a wheel trap.
   useEffect(() => {
     if (typeof window === "undefined") return
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduced = prefersReducedMotion()
     let raf = 0
 
     // Moves the items without React. State changes only when another sector becomes centered or the dial stops.

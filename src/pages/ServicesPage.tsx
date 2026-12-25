@@ -14,6 +14,7 @@ import {
   type ExecutivePillar,
   type ViewMode,
 } from "@/content/site"
+import { prefersReducedMotion } from "@/lib/media"
 
 const steps = [
   ["01", "Architecture Blueprint"],
@@ -52,8 +53,7 @@ export function ServicesPage() {
   // Staggered lift cascade for lower tiles & footer
   useEffect(() => {
     if (typeof window === "undefined") return
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced) return
+    if (prefersReducedMotion()) return
 
     let raf = 0
     const lowerTiles = Array.from(document.querySelectorAll<HTMLElement>("[data-cascade-tile]"))

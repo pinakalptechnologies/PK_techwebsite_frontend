@@ -110,7 +110,7 @@ function MarqueeTestimonialCard({
             <img
               src={item.avatarSrc}
               alt={item.authorName}
-              loading="eager"
+              loading="lazy"
               decoding="async"
               onError={() => setFailedSrc(item.avatarSrc ?? null)}
             />
@@ -181,7 +181,7 @@ export function TestimonialsMarquee3D({
     }
     const io = new IntersectionObserver(
       (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
-      { rootMargin: "200px 0px" },
+      { rootMargin: "400px 0px" },
     )
     io.observe(el)
     return () => io.disconnect()

@@ -1,22 +1,15 @@
-import { useEffect, useRef, useState } from "react"
+import { memo, useEffect, useRef, useState } from "react"
 
 import type { ClientLogoSlot } from "@/content/site"
 import { prefersReducedMotion } from "@/lib/media"
 
 const TYPE_INTERVAL_MS = 22
 
-/** "Trusted by" wall: monochrome logos in a hairline grid matching the Visionaries layout. */
-export function PixelLogoGrid({ logos, intro }: { logos: ClientLogoSlot[]; intro: string }) {
+/** Isolated typed intro so per-character ticks never re-render the logo tiles or heading dial. */
+const TypedIntro = memo(function TypedIntro({ intro }: { intro: string }) {
   const introRef = useRef<HTMLParagraphElement>(null)
   const [typedCount, setTypedCount] = useState(0)
   const [started, setStarted] = useState(false)
-  const [active, setActive] = useState<ClientLogoSlot | null>(null)
-  const next = active ? active.name : "150+ clients"
-  const [face, setFace] = useState({ current: next, previous: null as string | null, tick: 0 })
-
-  useEffect(() => {
-    setFace((prev) => (prev.current === next ? prev : { current: next, previous: prev.current, tick: prev.tick + 1 }))
-  }, [next])
 
   useEffect(() => {
     if (prefersReducedMotion()) {
@@ -54,15 +47,30 @@ export function PixelLogoGrid({ logos, intro }: { logos: ClientLogoSlot[]; intro
   const isTyping = started && typedCount < intro.length
 
   return (
+    <p ref={introRef} className="logo-wall-intro">
+      <span className="logo-wall-intro-ghost" aria-hidden="true">{intro}</span>
+      <span className="sr-only">{intro}</span>
+      <span className="logo-wall-intro-live" aria-hidden="true">
+        {intro.slice(0, typedCount)}
+        {isTyping ? <span className="logo-wall-caret" /> : null}
+      </span>
+    </p>
+  )
+})
+
+/** "Trusted by" wall: monochrome logos in a hairline grid matching the Visionaries layout. */
+export function PixelLogoGrid({ logos, intro }: { logos: ClientLogoSlot[]; intro: string }) {
+  const [active, setActive] = useState<ClientLogoSlot | null>(null)
+  const next = active ? active.name : "150+ clients"
+  const [face, setFace] = useState({ current: next, previous: null as string | null, tick: 0 })
+
+  useEffect(() => {
+    setFace((prev) => (prev.current === next ? prev : { current: next, previous: prev.current, tick: prev.tick + 1 }))
+  }, [next])
+
+  return (
     <div className="logo-wall">
-      <p ref={introRef} className="logo-wall-intro">
-        <span className="logo-wall-intro-ghost" aria-hidden="true">{intro}</span>
-        <span className="sr-only">{intro}</span>
-        <span className="logo-wall-intro-live" aria-hidden="true">
-          {intro.slice(0, typedCount)}
-          {isTyping ? <span className="logo-wall-caret" /> : null}
-        </span>
-      </p>
+      <TypedIntro intro={intro} />
       <h2 id="trusted-by-title" className="logo-wall-label" aria-live="polite">
         <span className="logo-wall-label-line">
           <span>Trusted by</span>

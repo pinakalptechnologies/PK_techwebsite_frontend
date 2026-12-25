@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "@/lib/media"
+
 export const PILLAR_THEMES = [
   {
     id: "core",
@@ -72,7 +74,7 @@ export function triggerHomeReturn(pathname: string): boolean {
   // Swallow repeat clicks on brand/home links while any transition flight is active.
   if (flightActive) return true
   if (pathname === "/") return false
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false
+  if (prefersReducedMotion()) return false
 
   const page = pillarThemeByPath(pathname)
   const title = page ? document.querySelector<HTMLElement>(".pillar-page-title") : null

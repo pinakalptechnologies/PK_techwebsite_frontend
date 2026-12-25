@@ -528,39 +528,6 @@ export const domains: Domain[] = [
   },
 ]
 
-export type EngagementFormat = {
-  title: string
-  detail: string
-  bestFor: string
-}
-
-export const engagements: EngagementFormat[] = [
-  {
-    title: "Paid Discovery & Architecture Blueprint",
-    detail:
-      "A focused 1–2 week engineering pass mapping database schemas, user roles, APIs, and exact build sequence before production code starts—credited toward the build if you proceed.",
-    bestFor: "Complex custom systems & multi-tool integrations",
-  },
-  {
-    title: "Fixed-Scope Milestone Build",
-    detail:
-      "A clearly bounded delivery against an agreed acceptance list, split cleanly across kickoff, staging review, and production handover.",
-    bestFor: "Focused portals, scrapers, AI agents & web platforms",
-  },
-  {
-    title: "Phased Modular Rollout",
-    detail:
-      "Larger multi-department systems delivered in working operational phases so your team ships and validates Phase 1 in production before expanding.",
-    bestFor: "Multi-branch ERPs, marketplaces & vertical platforms",
-  },
-  {
-    title: "Monthly AMC / SLA Retainer",
-    detail:
-      "Ongoing engineering stewardship covering security patches, backups, uptime monitoring, scraper/model maintenance, and defined response windows.",
-    bestFor: "Live production systems, AI pipelines & active crawlers",
-  },
-]
-
 export type CaseStudy = {
   id: string
   tag: string
