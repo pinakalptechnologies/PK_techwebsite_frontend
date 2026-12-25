@@ -372,8 +372,10 @@ export function GLSLHills({
       gl.uniformMatrix4fv(locProj, false, projMatrix)
       gl.clearColor(0, 0, 0, 0)
       gl.enable(gl.DEPTH_TEST)
+      gl.enable(gl.CULL_FACE)
       gl.enable(gl.BLEND)
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      // Match Three.js NormalBlending so premultipliedAlpha output satisfies rgb <= a.
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
 
       compiled = true
       render(performance.now())

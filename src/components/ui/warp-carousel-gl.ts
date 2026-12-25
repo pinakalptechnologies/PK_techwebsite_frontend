@@ -219,6 +219,7 @@ export interface GLState {
   failed: boolean;
   layers: number;
   texW: number;
+  texH: number;
 }
 
 function compileShader(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
@@ -297,6 +298,7 @@ export function createGL(canvas: HTMLCanvasElement): GLState | null {
     failed: false,
     layers: 0,
     texW: 0,
+    texH: 0,
   };
 }
 
@@ -323,17 +325,27 @@ export function pollGLReady(st: GLState): boolean {
 
 export function allocateCardArray(st: GLState, w: number, h: number, count: number) {
   if (count <= 0) return;
-  const { gl, tex, aniso } = st;
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
-  gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, w, h, count, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-  st.layers = count;
-  st.texW = w;
+  const { gl, aniso } = st;
+  if (st.texW !== w || st.texH !== h || st.layers !== count) {
+    // texStorage3D creates immutable storage once per dimension tuple (cannot be resized in place).
+    gl.deleteTexture(st.tex);
+    st.tex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, st.tex);
+    const levels = Math.floor(Math.log2(Math.max(w, h))) + 1;
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, gl.RGBA8, w, h, count);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    st.layers = count;
+    st.texW = w;
+    st.texH = h;
+  } else {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, st.tex);
+  }
 }
 
 export function uploadCardLayer(st: GLState, layerIndex: number, canvas: HTMLCanvasElement, finalizeMipmap: boolean) {
@@ -370,24 +382,37 @@ export function drawGLSet(
   gl.uniform3f(loc.uBg, bg[0] / 255, bg[1] / 255, bg[2] / 255);
   gl.uniform1f(loc.uWarp, warpClamped);
 
-  // Pass 1: full screen writes Green everywhere + full RGB inside the unwarped center.
-  gl.disable(gl.SCISSOR_TEST);
-  gl.colorMask(true, true, true, true);
-  gl.uniform1i(loc.uChannel, 1);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-  if (warpClamped <= 0) return;
+  if (warpClamped <= 0) {
+    gl.disable(gl.SCISSOR_TEST);
+    gl.colorMask(true, true, true, true);
+    gl.uniform1i(loc.uChannel, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return;
+  }
 
   // Expand the edge bands 2px inward toward center so every pixel with au >= 236 is covered
-  // by both Red and Blue passes with zero (G,G,G) seam at any DPR or viewport width.
+  // by Red, Green, and Blue passes with zero (G,G,G) seam at any DPR or viewport width.
   const centerStart = Math.min(W, Math.max(0, Math.ceil(0.5 * W - 236.0 * unit) + 2));
   const centerEnd = Math.max(0, Math.min(W, Math.floor(0.5 * W + 236.0 * unit) - 2));
-  if (centerStart <= 0 && centerEnd >= W) return;
+  if (centerStart <= 0 && centerEnd >= W) {
+    gl.disable(gl.SCISSOR_TEST);
+    gl.colorMask(true, true, true, true);
+    gl.uniform1i(loc.uChannel, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return;
+  }
 
-  // Pass 2 & 3: Red & Blue chromatic flare strictly inside the left/right edge bands.
+  // Partition into disjoint center [centerStart, centerEnd) + left/right edge bands so every
+  // pixel is written exactly once per channel — prevents Green from clobbering R/B during crossfade.
   gl.enable(gl.SCISSOR_TEST);
-  const drawBands = (channel: 0 | 2, maskR: boolean, maskB: boolean) => {
-    gl.colorMask(maskR, false, maskB, false);
+  if (centerEnd > centerStart) {
+    gl.colorMask(true, true, true, true);
+    gl.uniform1i(loc.uChannel, 1);
+    gl.scissor(centerStart, 0, centerEnd - centerStart, H);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  const drawBands = (channel: 0 | 1 | 2, maskR: boolean, maskG: boolean, maskB: boolean, maskA: boolean) => {
+    gl.colorMask(maskR, maskG, maskB, maskA);
     gl.uniform1i(loc.uChannel, channel);
     if (centerStart > 0) {
       gl.scissor(0, 0, centerStart, H);
@@ -398,8 +423,9 @@ export function drawGLSet(
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   };
-  drawBands(0, true, false);
-  drawBands(2, false, true);
+  drawBands(1, false, true, false, true);
+  drawBands(0, true, false, false, false);
+  drawBands(2, false, false, true, false);
   gl.disable(gl.SCISSOR_TEST);
   gl.colorMask(true, true, true, true);
 }

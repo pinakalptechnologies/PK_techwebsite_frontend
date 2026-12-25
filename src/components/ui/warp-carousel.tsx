@@ -210,6 +210,7 @@ export function WarpCarousel({
       let paintTimer = 0;
       let raf = 0;
       let compileRaf = 0;
+      let lost = false;
       const bg = parseColor(background, [0, 0, 0]);
       const glowOverride = glow ? parseColor(glow) : null;
       // Upload only unique cards (3 layers instead of 6) and map slot c -> c % realCount.
@@ -363,7 +364,7 @@ export function WarpCarousel({
       };
 
       const draw = (now: number) => {
-        if (disposed || !fontsReady || !cardsReady) return;
+        if (disposed || lost || !fontsReady || !cardsReady) return;
         const { P, Pb, mix } = progressAt(now);
         const setA = poseSet(P);
         if (gls) {
@@ -399,7 +400,7 @@ export function WarpCarousel({
 
       const waitCompile = () => {
         compileRaf = 0;
-        if (disposed || !gls) return;
+        if (disposed || lost || !gls) return;
         if (pollGLReady(gls)) {
           draw(performance.now() / 1000);
           kick();
@@ -416,7 +417,7 @@ export function WarpCarousel({
 
       const loop = () => {
         raf = 0;
-        if (disposed || !L.visible) return;
+        if (disposed || lost || !L.visible) return;
         const now = performance.now() / 1000;
         const p = props.current;
         if (p.seconds === undefined && p.autoplay && L.mode !== "drag" && L.mode !== "spring" && now >= L.nextAuto) {
@@ -430,7 +431,7 @@ export function WarpCarousel({
       };
 
       const kick = () => {
-        if (!raf && !disposed && L.visible) raf = requestAnimationFrame(loop);
+        if (!raf && !disposed && !lost && L.visible) raf = requestAnimationFrame(loop);
       };
       handles.current = { kick, draw: () => draw(performance.now() / 1000) };
 
@@ -485,13 +486,21 @@ export function WarpCarousel({
       const onVis = () => setVisible(inView && document.visibilityState === "visible");
       document.addEventListener("visibilitychange", onVis);
 
-      let lost = false;
       const onLost = (e: Event) => {
         e.preventDefault();
         lost = true;
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        if (compileRaf) {
+          cancelAnimationFrame(compileRaf);
+          compileRaf = 0;
+        }
+        cancelPaintQueue();
       };
       const onRestored = () => {
-        if (!lost) return;
+        if (disposed || !lost) return;
         lost = false;
         gls = createGL(canvas);
         texW = 0;

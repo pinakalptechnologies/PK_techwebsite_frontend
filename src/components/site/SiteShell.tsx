@@ -226,6 +226,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
       scheduleBottom()
     }
 
+    const docResizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null
+    docResizeObserver?.observe(document.documentElement)
+
     const observer = new IntersectionObserver(
       (entries) => {
         const vh = window.innerHeight || 900
@@ -247,6 +251,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     window.addEventListener("resize", onResize, { passive: true })
     return () => {
       if (raf) window.cancelAnimationFrame(raf)
+      docResizeObserver?.disconnect()
       observer.disconnect()
       window.removeEventListener("scroll", scheduleBottom)
       window.removeEventListener("resize", onResize)
