@@ -5,7 +5,6 @@ import { StaticRouter } from "react-router-dom"
 import { takeSsrJsonLd } from "@/components/site/SeoHead"
 import { GLSLHills } from "@/components/ui/glsl-hills"
 import { AboutPage } from "@/pages/AboutPage"
-import { InboxPage } from "@/pages/InboxPage"
 import { PillarPage } from "@/pages/PillarPage"
 import { RequestPage } from "@/pages/RequestPage"
 import { ServicesPage } from "@/pages/ServicesPage"
@@ -20,7 +19,6 @@ const ssrPages = {
   AboutPage,
   // renderToString cannot wait for lazy(), so the hills are passed in directly.
   RequestPage: () => <RequestPage Hills={GLSLHills} />,
-  InboxPage,
   TechHomePage,
 }
 

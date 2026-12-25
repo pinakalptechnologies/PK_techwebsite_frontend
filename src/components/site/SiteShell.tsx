@@ -319,9 +319,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
         }}
       >
         {children}
-        {location.pathname === "/inbox" ? null : <SiteFooter />}
+        <SiteFooter />
       </div>
-      {location.pathname === "/inbox" ? null : <EdgeFlareVeil />}
+      <EdgeFlareVeil />
       <HomeModeSwitch />
       <CommandPalette />
       {flight ? <PillarTransitionOverlay detail={flight} onFinish={() => setFlight(null)} /> : null}

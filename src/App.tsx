@@ -20,9 +20,6 @@ const LazyAboutPage = lazy(() =>
 const LazyRequestPage = lazy(() =>
   import("@/pages/RequestPage").then((module) => ({ default: module.RequestPage })),
 )
-const LazyInboxPage = lazy(() =>
-  import("@/pages/InboxPage").then((module) => ({ default: module.InboxPage })),
-)
 const LazyTechHomePage = lazy(() =>
   import("@/pages/TechHomePage").then((module) => ({ default: module.TechHomePage })),
 )
@@ -33,7 +30,6 @@ export type AppPages = {
   WorkPage: ComponentType
   AboutPage: ComponentType
   RequestPage: ComponentType
-  InboxPage: ComponentType
   TechHomePage: ComponentType
 }
 
@@ -55,8 +51,6 @@ export async function loadInitialPage(pathname: string): Promise<Partial<AppPage
       return import("@/pages/AboutPage")
     case "/request":
       return import("@/pages/RequestPage")
-    case "/inbox":
-      return import("@/pages/InboxPage")
     default:
       return {}
   }
@@ -69,7 +63,6 @@ export default function App({ pages }: { pages?: Partial<AppPages> }) {
   const WorkPage = pages?.WorkPage ?? LazyWorkPage
   const AboutPage = pages?.AboutPage ?? LazyAboutPage
   const RequestPage = pages?.RequestPage ?? LazyRequestPage
-  const InboxPage = pages?.InboxPage ?? LazyInboxPage
   const TechHomePage = pages?.TechHomePage ?? LazyTechHomePage
 
   return (
@@ -87,7 +80,6 @@ export default function App({ pages }: { pages?: Partial<AppPages> }) {
             <Route path="/work" element={<WorkPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/request" element={<RequestPage />} />
-            <Route path="/inbox" element={<InboxPage />} />
           </Routes>
         </Suspense>
       </RouteErrorBoundary>

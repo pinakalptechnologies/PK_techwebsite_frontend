@@ -4335,72 +4335,6 @@ html:has(.site) body {
   overflow: hidden;
 }
 
-.inbox-scroll {
-  width: 100%;
-}
-
-.inbox {
-  max-width: none;
-}
-
-.inbox-head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.export-link {
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  border-radius: 999px;
-  background: var(--glass-btn-primary-bg);
-  color: var(--glass-btn-primary-ink) !important;
-  padding: 12px 18px;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.inbox-scroll {
-  overflow: auto;
-  margin-top: 28px;
-  border: 1px solid var(--glass-card-border);
-  border-radius: 22px;
-  background: var(--glass-card-bg);
-  color: var(--ink-primary);
-}
-
-.inbox-scroll table {
-  width: max-content;
-  min-width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.inbox-scroll th,
-.inbox-scroll td {
-  max-width: 240px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 10px 12px;
-  text-align: left;
-  vertical-align: top;
-}
-
-.inbox-scroll th {
-  color: var(--ink-secondary);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.inbox-scroll a {
-  color: var(--ink-primary);
-}
-
-.inbox-scroll select,
-.inbox-scroll textarea {
-  width: 160px;
-}
-
 @media (max-width: 720px) {
 
   .protocol,
@@ -4413,8 +4347,7 @@ html:has(.site) body {
   }
 
   .site-footer-inner,
-  .domain,
-  .inbox-head {
+  .domain {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -9000,39 +8933,6 @@ html:has(.site) body {
     min-height: 40px;
     height: 40px;
   }
-
-  /* Clean mobile unlock form on unlisted /inbox */
-  .inbox>form {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    margin-top: 20px;
-    max-width: 420px;
-  }
-
-  .inbox>form label {
-    font-size: 13px;
-    color: rgba(245, 247, 250, 0.78);
-  }
-
-  .inbox>form input {
-    min-height: 46px;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-
-  .inbox>form button {
-    min-height: 46px;
-    border-radius: 999px;
-    border: 0;
-    background: #ffffff;
-    color: #090d16;
-    font-weight: 600;
-    font-size: 14.5px;
-    cursor: pointer;
-  }
 }
 
 /* Global typography floor (>= 11.5px on monospace tags, kickers & labels; brand sub-mark kept intact) */
@@ -9048,7 +8948,6 @@ html:has(.site) body {
 .dial-count,
 .footer-col-label,
 .footer-rights,
-.inbox-scroll th,
 .mode-btn,
 .pk-tcard-avatar {
   font-size: max(11.5px, 0.72rem);
