@@ -2,7 +2,7 @@ import React, { type ComponentPropsWithoutRef, type CSSProperties } from "react"
 import { ArrowUpRight } from "lucide-react"
 import { Link } from "react-router-dom"
 
-import type { Testimonial } from "@/content/site"
+import type { Testimonial } from "@/content/siteCore"
 import { cn } from "@/lib/utils"
 
 interface MarqueeProps extends ComponentPropsWithoutRef<"div"> {
@@ -161,6 +161,7 @@ export function TestimonialsMarquee3D({
 }) {
   const stageRef = React.useRef<HTMLDivElement>(null)
   const [inView, setInView] = React.useState(false)
+  const [expanded, setExpanded] = React.useState(false)
 
   // Precompute indexed card lists once per items change instead of rotate() + indexOf() per render.
   const columnCards = React.useMemo(() => {
@@ -176,15 +177,41 @@ export function TestimonialsMarquee3D({
   React.useEffect(() => {
     const el = stageRef.current
     if (!el || typeof IntersectionObserver === "undefined") {
+      setExpanded(true)
       setInView(true)
       return
     }
+    let idleId = 0
+    let idleTimer = 0
+    const expandNow = () => setExpanded(true)
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(expandNow, { timeout: 2200 })
+    } else {
+      idleTimer = window.setTimeout(expandNow, 900)
+    }
+
+    const expandIo = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setExpanded(true)
+          expandIo.disconnect()
+        }
+      },
+      { rootMargin: "800px 0px" },
+    )
+    expandIo.observe(el)
+
     const io = new IntersectionObserver(
       (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
       { rootMargin: "400px 0px" },
     )
     io.observe(el)
-    return () => io.disconnect()
+    return () => {
+      if (idleId && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId)
+      if (idleTimer) window.clearTimeout(idleTimer)
+      expandIo.disconnect()
+      io.disconnect()
+    }
   }, [])
 
   if (items.length === 0) return null
@@ -192,37 +219,54 @@ export function TestimonialsMarquee3D({
   return (
     <div
       ref={stageRef}
-      className={cn("pk-marquee-stage", !inView && "is-paused")}
+      className={cn("pk-marquee-stage", (!inView || !expanded) && "is-paused")}
       aria-label="Client testimonials showcase"
     >
-      <div className="pk-marquee-plane">
-        {MARQUEE_COLUMNS.map((col, colIndex) => (
-          <Marquee
-            key={col.id}
-            vertical
-            pauseOnHover
-            reverse={col.reverse}
-            repeat={2}
-            className={cn("pk-marquee-col", col.hideClass)}
-            style={
-              {
-                ["--pk-duration" as string]: col.duration,
-                ["--pk-delay" as string]: col.delay,
-              } as CSSProperties
-            }
-            ariaLabel={isPlaceholder ? "Placeholder testimonial column" : "Client testimonial column"}
-          >
-            {columnCards[colIndex].map(({ item, idx }) => (
-              <MarqueeTestimonialCard
-                key={`${col.id}-${item.id}`}
-                item={item}
-                index={idx}
-                isPlaceholder={isPlaceholder}
-              />
-            ))}
-          </Marquee>
-        ))}
-      </div>
+      {expanded ? (
+        <div className="pk-marquee-plane">
+          {MARQUEE_COLUMNS.map((col, colIndex) => (
+            <Marquee
+              key={col.id}
+              vertical
+              pauseOnHover
+              reverse={col.reverse}
+              repeat={2}
+              className={cn("pk-marquee-col", col.hideClass)}
+              style={
+                {
+                  ["--pk-duration" as string]: col.duration,
+                  ["--pk-delay" as string]: col.delay,
+                } as CSSProperties
+              }
+              ariaLabel={isPlaceholder ? "Placeholder testimonial column" : "Client testimonial column"}
+            >
+              {columnCards[colIndex].map(({ item, idx }) => (
+                <MarqueeTestimonialCard
+                  key={`${col.id}-${item.id}`}
+                  item={item}
+                  index={idx}
+                  isPlaceholder={isPlaceholder}
+                />
+              ))}
+            </Marquee>
+          ))}
+        </div>
+      ) : (
+        <div className="pk-marquee-plane pk-marquee-ssr-seed">
+          <div className="pk-marquee is-vertical pk-marquee-col">
+            <div className="pk-marquee-track is-vertical">
+              {items.map((item, idx) => (
+                <MarqueeTestimonialCard
+                  key={`seed-${item.id}`}
+                  item={item}
+                  index={idx}
+                  isPlaceholder={isPlaceholder}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Non-rotated edge vignette masks blending seamlessly into obsidian ground */}
       <div className="pk-marquee-fade pk-marquee-fade-top" aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { ArrowDownRight } from "lucide-react"
 
-import { FOUNDER_FAQS } from "@/content/site"
+import { FOUNDER_FAQS } from "@/content/siteCore"
 
 /** Contact line and FAQ that close the home and About pages. */
 export function ClosingSection({ id }: { id: string }) {

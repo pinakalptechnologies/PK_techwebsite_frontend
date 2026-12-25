@@ -650,7 +650,7 @@ html:has(.site) body {
   transform: translate3d(0, -8px, 0) scale(0.985);
   transform-origin: center top;
   transition:
-    height 0.4s cubic-bezier(0.22, 1.08, 0.36, 1),
+    clip-path 0.4s cubic-bezier(0.22, 1.08, 0.36, 1),
     opacity 0.24s ease,
     transform 0.4s cubic-bezier(0.22, 1.08, 0.36, 1);
 }
@@ -2472,6 +2472,64 @@ html:has(.site) body {
 .request-textarea {
   width: 100%;
   resize: vertical;
+}
+
+/* Lightweight CSS poster painted before WebGL2 ribbon attaches on cold launches */
+.hero-ribbon-poster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 24% at 48% 50%, rgba(255, 255, 255, 0.24) 0%, rgba(168, 200, 255, 0.11) 28%, rgba(255, 168, 118, 0.07) 52%, transparent 74%),
+    radial-gradient(95% 10% at 32% 46%, rgba(105, 178, 255, 0.22) 0%, transparent 68%),
+    radial-gradient(95% 10% at 68% 54%, rgba(255, 146, 86, 0.18) 0%, transparent 68%);
+  transform: rotate(10deg) scale(1.12);
+  opacity: 1;
+  transition: opacity 280ms ease;
+}
+
+.hero-ribbon-poster.is-ready {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ribbon-poster {
+    transition: none;
+  }
+}
+
+/* Single-column SSR seed for #landing-quotes keeps 100% SEO copy while cutting HTML ~70% */
+.pk-marquee-ssr-seed {
+  justify-content: center;
+}
+
+/* Adaptive degradation for low-core / low-RAM / software GPUs or sustained >25ms active frames */
+html.perf-lite .edge-flare-slice {
+  display: none;
+}
+
+html.perf-lite :is(.liquid-glass,
+  .nav-search-pill,
+  .nav-back-pill,
+  .nav-pill,
+  .nav-sector-btn.is-active:not(.is-open),
+  .nav-sector-link.is-active,
+  .featured-warp-btn,
+  .dial-step-btn,
+  .dial-scope-link,
+  .twin-pill-circle.dial-minimal-arrow,
+  .pillar-secondary-pill,
+  .pillar-glass-pill)::before,
+html.perf-lite .nav-mega {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+  background: rgba(14, 17, 26, 0.72);
+}
+
+html.perf-lite .nav-bar.is-scrolled .nav-bar-inner::before {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+  background: rgba(14, 17, 26, 0.78);
 }
 
 /* Sealed dossier confirmation collapse (no animated filter: blur near .liquid-glass) */

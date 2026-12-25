@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react"
 
-import { SITE_URL } from "@/content/site"
+import { SITE_URL } from "@/content/siteCore"
 
 type SeoHeadProps = {
   title: string

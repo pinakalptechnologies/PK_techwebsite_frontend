@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
-import { getMaxDpr, prefersReducedMotion, subscribeReducedMotion } from "@/lib/media"
+import { enablePerfLite, getMaxDpr, isLowEndDevice, prefersReducedMotion, subscribeReducedMotion } from "@/lib/media"
 
 export type RibbonFocus = "idle" | "ai" | "data" | "security"
 
@@ -102,6 +102,7 @@ export function WebGLShader({
   tighten: boolean
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [glReady, setGlReady] = useState(false)
   const focusRef = useRef(focus)
   const tightenRef = useRef(tighten)
   focusRef.current = focus
@@ -309,6 +310,8 @@ export function WebGLShader({
 
       handleResize()
       draw(performance.now())
+      if (isLowEndDevice(gl)) enablePerfLite()
+      setGlReady(true)
       syncLoop()
       window.addEventListener("resize", handleResize)
       document.addEventListener("visibilitychange", syncLoop)
@@ -345,5 +348,10 @@ export function WebGLShader({
     }
   }, [])
 
-  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block pointer-events-none" />
+  return (
+    <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+      <div className={glReady ? "hero-ribbon-poster is-ready" : "hero-ribbon-poster"} />
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block pointer-events-none" />
+    </div>
+  )
 }

@@ -25,6 +25,7 @@ import {
   getOrPaintCardCanvas,
   glowShape,
   LEAD,
+  loadCardBitmap,
   parseColor,
   poseAt,
   REST_PHASE,
@@ -204,6 +205,7 @@ export function WarpCarousel({
       const maxDpr = getMaxDpr(2, gls?.gl ?? null);
 
       let uniqueCanvases: HTMLCanvasElement[] = [];
+      let uniqueBitmaps: (ImageBitmap | null)[] = [];
       let texW = 0;
       let cardsReady = false;
       let paintSeq = 0;
@@ -211,10 +213,16 @@ export function WarpCarousel({
       let raf = 0;
       let compileRaf = 0;
       let lost = false;
+      const allHaveTextures = uniqueCards.every((c) => Boolean(c.textureSrc));
       const bg = parseColor(background, [0, 0, 0]);
       const glowOverride = glow ? parseColor(glow) : null;
       // Upload only unique cards (3 layers instead of 6) and map slot c -> c % realCount.
       const glowCols = uniqueCards.map((c) => (glowOverride ? glowOverride : parseColor(c.glow || "#7fd0f0")));
+
+      const closeBitmaps = () => {
+        for (const bm of uniqueBitmaps) bm?.close?.();
+        uniqueBitmaps = [];
+      };
 
       const cancelPaintQueue = () => {
         if (paintTimer) {
@@ -229,6 +237,36 @@ export function WarpCarousel({
         const h = Math.round((w * CH) / CW);
         texW = w;
         cardsReady = false;
+
+        if (allHaveTextures && gls) {
+          void Promise.all(uniqueCards.map((c) => loadCardBitmap(c))).then((loaded) => {
+            if (disposed || lost || mySeq !== paintSeq || !gls) {
+              for (const bm of loaded) bm?.close?.();
+              return;
+            }
+            const first = loaded[0];
+            if (first && loaded.every((bm) => bm && bm.width === first.width && bm.height === first.height)) {
+              closeBitmaps();
+              uniqueBitmaps = loaded;
+              allocateCardArray(gls, first.width, first.height, uniqueCards.length);
+              for (let i = 0; i < loaded.length; i++) {
+                uploadCardLayer(gls, i, loaded[i]!, i === loaded.length - 1);
+              }
+              cardsReady = true;
+              draw(performance.now() / 1000);
+              return;
+            }
+            for (const bm of loaded) bm?.close?.();
+            // Fallback to Canvas2D if any pre-baked WebP failed to load or mismatched dimensions.
+            paintAllCanvas(w, h, mySeq, true);
+          });
+          return;
+        }
+
+        paintAllCanvas(w, h, mySeq, immediate);
+      };
+
+      const paintAllCanvas = (w: number, h: number, mySeq: number, immediate: boolean) => {
         uniqueCanvases = new Array(uniqueCards.length);
         if (gls) allocateCardArray(gls, w, h, uniqueCards.length);
 
@@ -241,6 +279,7 @@ export function WarpCarousel({
         if (immediate || seconds !== undefined) {
           for (let i = 0; i < uniqueCards.length; i++) uploadOne(i);
           cardsReady = true;
+          draw(performance.now() / 1000);
           return;
         }
 
@@ -248,7 +287,7 @@ export function WarpCarousel({
         let nextIdx = 0;
         const stepPaint = () => {
           paintTimer = 0;
-          if (disposed || mySeq !== paintSeq) return;
+          if (disposed || lost || mySeq !== paintSeq) return;
           uploadOne(nextIdx++);
           if (nextIdx < uniqueCards.length) {
             paintTimer = window.setTimeout(stepPaint, 16);
@@ -261,7 +300,7 @@ export function WarpCarousel({
       };
 
       const flushRemainingCards = () => {
-        if (cardsReady || !texW) return;
+        if (cardsReady || !texW || (allHaveTextures && gls)) return;
         cancelPaintQueue();
         paintSeq++;
         for (let i = 0; i < uniqueCards.length; i++) {
@@ -275,7 +314,7 @@ export function WarpCarousel({
       };
 
       const fonts = (document as unknown as { fonts?: FontFaceSet }).fonts;
-      let fontsReady = !fonts || fonts.status === "loaded" || !fonts.ready;
+      let fontsReady = (allHaveTextures && Boolean(gls)) || !fonts || fonts.status === "loaded" || !fonts.ready;
       let fontTimer: number | null = null;
 
       let W = 0;
@@ -290,7 +329,10 @@ export function WarpCarousel({
         if (canvas.height !== H) canvas.height = H;
         unit = Math.min(W / 720, H / 440);
         if (!fontsReady) return;
-        const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
+        const want =
+          allHaveTextures && gls
+            ? 512
+            : Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
         if (want !== texW) paintAll(want, live.current.visible);
       };
 
@@ -489,6 +531,7 @@ export function WarpCarousel({
       const onLost = (e: Event) => {
         e.preventDefault();
         lost = true;
+        closeBitmaps();
         if (raf) {
           cancelAnimationFrame(raf);
           raf = 0;
@@ -550,6 +593,7 @@ export function WarpCarousel({
         canvas.removeEventListener("webglcontextlost", onLost);
         canvas.removeEventListener("webglcontextrestored", onRestored);
         fonts?.removeEventListener?.("loadingdone", repaint);
+        closeBitmaps();
         if (gls) disposeGL(gls);
       };
     };

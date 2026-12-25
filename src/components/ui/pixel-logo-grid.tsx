@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react"
 
-import type { ClientLogoSlot } from "@/content/site"
+import type { ClientLogoSlot } from "@/content/siteCore"
 import { prefersReducedMotion } from "@/lib/media"
 
 const TYPE_INTERVAL_MS = 22

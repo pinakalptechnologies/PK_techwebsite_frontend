@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Plus, Search, X } from "lucide-re
 import { Link, useLocation } from "react-router-dom"
 
 import { triggerHomeReturn } from "@/content/pillarThemes"
-import { domains, executivePillars, pillarPathForSlug } from "@/content/site"
+import { NAV_DOMAINS, executivePillars, pillarPathForSlug } from "@/content/siteCore"
 import { prefersReducedMotion } from "@/lib/media"
 import { readReceipt, subscribeReceipt } from "@/lib/requestReceipt"
 
@@ -103,6 +103,7 @@ export function NavPill() {
   const [outgoingMega, setOutgoingMega] = useState<{ key: MegaMenuKey; dir: 1 | -1; seq: number } | null>(null)
   const [enterState, setEnterState] = useState<{ dir: 0 | 1 | -1; seq: number }>({ dir: 0, seq: 0 })
   const [megaHeight, setMegaHeight] = useState(0)
+  const [megaShellHeight, setMegaShellHeight] = useState(0)
   const activePaneRef = useRef<HTMLDivElement>(null)
   const openRafRef = useRef(0)
   const closeTimerRef = useRef<number | null>(null)
@@ -141,6 +142,7 @@ export function NavPill() {
           clearMegaTimers()
           setDisplayedMega(null)
           setMegaHeight(0)
+          setMegaShellHeight(0)
           return "closed"
         }
         clearMegaTimers()
@@ -149,6 +151,7 @@ export function NavPill() {
           setPanelPhase("closed")
           setDisplayedMega(null)
           setMegaHeight(0)
+          setMegaShellHeight(0)
         }, MEGA_CLOSE_MS)
         return "closing"
       })
@@ -201,19 +204,25 @@ export function NavPill() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [megaKey])
 
-  // Measure the active pane height so opening, closing, AND switching menus morph smoothly.
+  // Measure the active pane height so opening, closing, AND switching menus morph via GPU clip-path
+  // without resizing the backdrop-filter shell mid-transition.
   useLayoutEffect(() => {
     if (panelPhase === "closed" || !displayedMega) return
-    const measure = () => {
+    const measure = (allowShrink: boolean) => {
       const pane = activePaneRef.current
       if (!pane) return
       const cap = Math.max(220, window.innerHeight - 92)
       const next = Math.min(pane.scrollHeight, cap)
       setMegaHeight((prev) => (prev === next ? prev : next))
+      setMegaShellHeight((prev) => {
+        if (allowShrink) return Math.max(next, Math.min(prev, cap))
+        return next > prev ? next : prev
+      })
     }
-    measure()
-    window.addEventListener("resize", measure, { passive: true })
-    return () => window.removeEventListener("resize", measure)
+    measure(false)
+    const onResize = () => measure(true)
+    window.addEventListener("resize", onResize, { passive: true })
+    return () => window.removeEventListener("resize", onResize)
   }, [panelPhase, displayedMega])
   const normalizedPath = location.pathname.replace(/\/+$/, "") || "/"
   const activeTab: MegaMenuKey | "about" | null =
@@ -334,7 +343,7 @@ export function NavPill() {
 
           <div className="nav-mega-cols is-services-4col">
             {executivePillars.map((pillar) => {
-              const pillarDomains = domains.filter((d) => d.pillarSlug === pillar.slug)
+              const pillarDomains = NAV_DOMAINS.filter((d) => d.pillarSlug === pillar.slug)
               const pillarPath = pillarPathForSlug(pillar.slug)
               return (
                 <div key={pillar.slug} className="nav-mega-group">
@@ -597,14 +606,20 @@ export function NavPill() {
         </div>
       </div>
 
-      {/* Persistent smoked liquid-glass mega-menu shell with smooth height morph & direction-aware blur-slide */}
+      {/* Persistent smoked liquid-glass mega-menu shell with GPU clip-path morph & direction-aware slide */}
       {panelPhase !== "closed" && displayedMega ? (
         <div
           id={`nav-mega-${displayedMega}`}
           className={panelPhase === "open" ? "nav-mega is-open" : "nav-mega"}
           role="region"
           aria-label={megaAriaLabel}
-          style={{ height: panelPhase === "open" ? `${megaHeight}px` : "0px" }}
+          style={{
+            height: `${Math.max(megaShellHeight, megaHeight)}px`,
+            clipPath:
+              panelPhase === "open"
+                ? `inset(0 0 ${Math.max(0, megaShellHeight - megaHeight)}px 0 round 22px)`
+                : `inset(0 0 ${Math.max(megaShellHeight, megaHeight)}px 0 round 22px)`,
+          }}
         >
           {outgoingMega ? (
             <div
@@ -689,7 +704,7 @@ export function NavPill() {
                       <ArrowUpRight size={14} aria-hidden="true" />
                     </Link>
                     {executivePillars.map((pillar) => {
-                      const pillarDomains = domains.filter((d) => d.pillarSlug === pillar.slug)
+                      const pillarDomains = NAV_DOMAINS.filter((d) => d.pillarSlug === pillar.slug)
                       const pillarPath = pillarPathForSlug(pillar.slug)
                       return (
                         <div key={pillar.slug} className="nav-drawer-pillar">
@@ -701,7 +716,7 @@ export function NavPill() {
                               <li key={dom.id}>
                                 <Link to={`${pillarPath}#${dom.id}`} onClick={closeMenus}>
                                   <span>{dom.shortTitle}</span>
-                                  <span className="nav-drawer-count mono-tag">{dom.services.length}</span>
+                                  <span className="nav-drawer-count mono-tag">{dom.serviceCount}</span>
                                 </Link>
                               </li>
                             ))}

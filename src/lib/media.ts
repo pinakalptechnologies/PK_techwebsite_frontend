@@ -69,13 +69,113 @@ export function isSoftwareGpu(gl?: WebGL2RenderingContext | WebGLRenderingContex
   }
 }
 
-/** Shared DPR cap for WebGL surfaces: 1x on low-core, low-RAM, or software GPUs. */
-export function getMaxDpr(defaultMax = 1.5, gl?: WebGL2RenderingContext | WebGLRenderingContext | null): number {
-  if (typeof navigator === "undefined") return defaultMax
+/** Detect low-core, low-RAM, or software WebGL devices once. */
+export function isLowEndDevice(gl?: WebGL2RenderingContext | WebGLRenderingContext | null): boolean {
+  if (typeof navigator === "undefined") return false
   const nav = navigator as Navigator & { deviceMemory?: number }
   const lowCores = typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency <= 4
   const lowMem = typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4
-  return lowCores || lowMem || isSoftwareGpu(gl) ? 1 : defaultMax
+  return lowCores || lowMem || isSoftwareGpu(gl)
+}
+
+/** Shared DPR cap for WebGL surfaces: 1x on low-core, low-RAM, or software GPUs. */
+export function getMaxDpr(defaultMax = 1.5, gl?: WebGL2RenderingContext | WebGLRenderingContext | null): number {
+  return isLowEndDevice(gl) ? 1 : defaultMax
+}
+
+let perfLiteEnabled = false
+let frameGuardStarted = false
+
+export function isPerfLite(): boolean {
+  return perfLiteEnabled
+}
+
+export function enablePerfLite(): void {
+  if (perfLiteEnabled || typeof document === "undefined") return
+  perfLiteEnabled = true
+  const root = document.documentElement
+  root.classList.add("perf-lite")
+  root.classList.remove("supports-svg-backdrop")
+}
+
+/** Enable html.perf-lite immediately on weak hardware, or if 6 consecutive active frames exceed 25ms. */
+export function initPerfLiteGuard(): () => void {
+  if (typeof window === "undefined" || perfLiteEnabled) return () => {}
+  if (isLowEndDevice()) {
+    enablePerfLite()
+    return () => {}
+  }
+  if (frameGuardStarted) return () => {}
+  frameGuardStarted = true
+
+  let raf = 0
+  let last = 0
+  let slowStreak = 0
+  let activeUntil = 0
+  let disposed = false
+
+  const stopSampling = () => {
+    if (raf) {
+      window.cancelAnimationFrame(raf)
+      raf = 0
+    }
+    last = 0
+    slowStreak = 0
+  }
+
+  const tick = (now: number) => {
+    raf = 0
+    if (disposed || perfLiteEnabled) return
+    if (last > 0) {
+      const dt = now - last
+      if (dt > 25 && dt < 250) {
+        slowStreak++
+        if (slowStreak >= 6) {
+          enablePerfLite()
+          cleanup()
+          return
+        }
+      } else if (dt <= 25) {
+        slowStreak = 0
+      }
+    }
+    last = now
+    if (now < activeUntil) {
+      raf = window.requestAnimationFrame(tick)
+    } else {
+      last = 0
+      slowStreak = 0
+    }
+  }
+
+  const bump = () => {
+    if (disposed || perfLiteEnabled || document.visibilityState !== "visible") return
+    activeUntil = performance.now() + 900
+    if (!raf) {
+      last = 0
+      raf = window.requestAnimationFrame(tick)
+    }
+  }
+
+  const onVis = () => {
+    if (document.visibilityState !== "visible") stopSampling()
+  }
+
+  const cleanup = () => {
+    disposed = true
+    stopSampling()
+    frameGuardStarted = false
+    window.removeEventListener("scroll", bump)
+    window.removeEventListener("wheel", bump)
+    window.removeEventListener("pointermove", bump)
+    document.removeEventListener("visibilitychange", onVis)
+  }
+
+  window.addEventListener("scroll", bump, { passive: true })
+  window.addEventListener("wheel", bump, { passive: true })
+  window.addEventListener("pointermove", bump, { passive: true })
+  document.addEventListener("visibilitychange", onVis)
+  return cleanup
 }
 
 /** Fetch and decode an image URL once into the browser cache. Skips when Data Saver is enabled. */

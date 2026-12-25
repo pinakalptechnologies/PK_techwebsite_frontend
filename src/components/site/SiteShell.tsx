@@ -3,9 +3,9 @@ import { useLocation, useNavigate } from "react-router-dom"
 
 import { CommandPalette } from "@/components/site/CommandPalette"
 import { PillarTransitionOverlay } from "@/components/site/PillarTransitionOverlay"
-import { CLIENT_LOGOS } from "@/content/site"
+import { CLIENT_LOGOS } from "@/content/siteCore"
 import { PILLAR_FLIGHT_EVENT, setFlightActive, type PillarFlightDetail } from "@/content/pillarThemes"
-import { prefersReducedMotion, preloadAndDecodeImage } from "@/lib/media"
+import { initPerfLiteGuard, isPerfLite, prefersReducedMotion, preloadAndDecodeImage } from "@/lib/media"
 import { prefetchTechHome } from "@/pages/techHome"
 import { HomeModeSwitch } from "@/components/site/HomeModeSwitch"
 import { NavPill } from "@/components/site/NavPill"
@@ -115,13 +115,16 @@ export function SiteShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return
 
-    // Enable SVG url(#lg-distortion) backdrop-filter only on Chromium/non-Safari engines
+    const stopPerfGuard = initPerfLiteGuard()
+
+    // Enable SVG url(#lg-distortion) backdrop-filter only on Chromium/non-Safari capable engines
     // so Lightning CSS never overwrites Safari's blur-only -webkit-backdrop-filter fallback.
     const ua = navigator.userAgent
     const isAppleWebKitOnly =
       (/Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/i.test(ua)) ||
       /iPad|iPhone|iPod/i.test(ua)
     if (
+      !isPerfLite() &&
       !isAppleWebKitOnly &&
       typeof CSS !== "undefined" &&
       CSS.supports("backdrop-filter", "url(#lg-distortion)")
@@ -131,7 +134,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
     const preload = new AbortController()
     void preloadSite(preload.signal)
-    return () => preload.abort()
+    return () => {
+      stopPerfGuard()
+      preload.abort()
+    }
   }, [])
 
   useEffect(() => {

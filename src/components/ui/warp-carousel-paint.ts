@@ -27,6 +27,8 @@ export interface WarpCard {
   accent?: string;
   /** Labels for the detail: slider ends, or the crosshair pill and its two badges. */
   labels?: string[];
+  /** Optional pre-baked static card texture (.webp) decoded off-main-thread via createImageBitmap. */
+  textureSrc?: string;
 }
 
 export interface WarpCarouselProps {
@@ -592,6 +594,21 @@ export function getOrPaintCardCanvas(card: WarpCard, w: number, family: string):
   paintCard(cv, card, family);
   cardCanvasCache.set(key, cv);
   return cv;
+}
+
+/** Fetch and decode a pre-baked card texture off the main thread; returns null on failure or unsupported browsers. */
+export async function loadCardBitmap(card: WarpCard): Promise<ImageBitmap | null> {
+  if (!card.textureSrc || typeof window === "undefined" || typeof createImageBitmap !== "function") {
+    return null;
+  }
+  try {
+    const res = await fetch(card.textureSrc);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await createImageBitmap(blob, { premultiplyAlpha: "none" });
+  } catch {
+    return null;
+  }
 }
 
 const glowShapeCache = new Map<string, [number, number, number]>();

@@ -348,11 +348,28 @@ export function allocateCardArray(st: GLState, w: number, h: number, count: numb
   }
 }
 
-export function uploadCardLayer(st: GLState, layerIndex: number, canvas: HTMLCanvasElement, finalizeMipmap: boolean) {
+export function uploadCardLayer(
+  st: GLState,
+  layerIndex: number,
+  source: HTMLCanvasElement | ImageBitmap,
+  finalizeMipmap: boolean,
+) {
   const { gl, tex } = st;
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
-  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layerIndex, canvas.width, canvas.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.texSubImage3D(
+    gl.TEXTURE_2D_ARRAY,
+    0,
+    0,
+    0,
+    layerIndex,
+    source.width,
+    source.height,
+    1,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    source,
+  );
   if (finalizeMipmap) gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
 }
 

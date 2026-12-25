@@ -13,7 +13,7 @@ import {
   CLIENT_LOGOS,
   FEATURED_PROJECTS,
   FOUNDER_FAQS,
-} from "@/content/site"
+} from "@/content/siteCore"
 import {
   isTouchHoverNone,
   prefersReducedMotion,
@@ -47,6 +47,7 @@ const WARP_PROJECT_CARDS: WarpCard[] = [
     title: "Multi-Plant\nERP",
     value: "01",
     unit: "/03",
+    textureSrc: "/cards/card-0.webp",
     footer: FEATURED_PROJECTS[0]?.tags[0] ?? "Custom Operations System",
     detail: "slider",
     sliderPosition: 0.62,
@@ -60,6 +61,7 @@ const WARP_PROJECT_CARDS: WarpCard[] = [
     title: "Elfoxis\nWebsite",
     value: "02",
     unit: "/03",
+    textureSrc: "/cards/card-1.webp",
     footer: FEATURED_PROJECTS[1]?.tags[0] ?? "Website",
     detail: "cross",
     labels: ["Elfoxis", "in", "out"],
@@ -72,6 +74,7 @@ const WARP_PROJECT_CARDS: WarpCard[] = [
     title: "Vedrise\nCRM",
     value: "03",
     unit: "/03",
+    textureSrc: "/cards/card-2.webp",
     footer: FEATURED_PROJECTS[2]?.tags[0] ?? "CRM",
     detail: "wave",
     numeral: ["#fffdf8", "#e8603f"],

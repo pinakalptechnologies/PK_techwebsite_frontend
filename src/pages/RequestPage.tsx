@@ -20,7 +20,7 @@ import {
   SERVICE_PILLS,
   SITE_URL,
   pillFor,
-} from "@/content/site"
+} from "@/content/siteCore"
 import {
   clearReceipt,
   extractFirstName,

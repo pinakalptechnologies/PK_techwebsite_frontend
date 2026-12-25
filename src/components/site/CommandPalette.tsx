@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ArrowUpRight, Search } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
-import { domains, pillarPathForSlug, serviceSlug } from "@/content/site"
+import { pillarPathForSlug, serviceSlug } from "@/content/siteCore"
 import { prefersReducedMotion } from "@/lib/media"
 
 type SearchEntry = {
@@ -14,32 +14,44 @@ type SearchEntry = {
   domainName: string
 }
 
-const searchIndex: SearchEntry[] = domains.flatMap((domain) => {
-  const pillarPath = pillarPathForSlug(domain.pillarSlug)
-  return [
-    {
-      kind: "Domain",
-      title: domain.name,
-      subtitle: `${domain.pillar} · ${domain.services.length} services`,
-      targetPath: `${pillarPath}#${domain.id}`,
-      domainId: domain.id,
-      domainName: domain.name,
-    },
-    ...domain.services.map((service) => ({
-      kind: "Service" as const,
-      title: service.name,
-      subtitle: `${domain.name} — ${service.detail}`,
-      targetPath: `${pillarPath}#${serviceSlug(service.name)}`,
-      domainId: domain.id,
-      domainName: domain.name,
-    })),
-  ]
-})
+let cachedSearchIndex: SearchEntry[] | null = null
+let loadingIndexPromise: Promise<SearchEntry[]> | null = null
 
-function filterEntries(query: string): SearchEntry[] {
+function loadSearchIndex(): Promise<SearchEntry[]> {
+  if (cachedSearchIndex) return Promise.resolve(cachedSearchIndex)
+  if (!loadingIndexPromise) {
+    loadingIndexPromise = import("@/content/site").then(({ domains }) => {
+      cachedSearchIndex = domains.flatMap((domain) => {
+        const pillarPath = pillarPathForSlug(domain.pillarSlug)
+        return [
+          {
+            kind: "Domain",
+            title: domain.name,
+            subtitle: `${domain.pillar} · ${domain.services.length} services`,
+            targetPath: `${pillarPath}#${domain.id}`,
+            domainId: domain.id,
+            domainName: domain.name,
+          },
+          ...domain.services.map((service) => ({
+            kind: "Service" as const,
+            title: service.name,
+            subtitle: `${domain.name} — ${service.detail}`,
+            targetPath: `${pillarPath}#${serviceSlug(service.name)}`,
+            domainId: domain.id,
+            domainName: domain.name,
+          })),
+        ]
+      })
+      return cachedSearchIndex
+    })
+  }
+  return loadingIndexPromise
+}
+
+function filterEntries(index: SearchEntry[], query: string): SearchEntry[] {
   const q = query.trim().toLowerCase()
-  if (!q) return []
-  return searchIndex
+  if (!q || index.length === 0) return []
+  return index
     .filter(
       (entry) =>
         entry.title.toLowerCase().includes(q) ||
@@ -93,6 +105,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState("")
   const [cursor, setCursor] = useState(0)
   const [resultsHeight, setResultsHeight] = useState(0)
+  const [searchIndex, setSearchIndex] = useState<SearchEntry[]>(() => cachedSearchIndex ?? [])
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const closeTimerRef = useRef<number | null>(null)
@@ -111,6 +124,7 @@ export function CommandPalette() {
 
   const openPalette = useCallback(() => {
     clearTimers()
+    void loadSearchIndex().then((index) => setSearchIndex(index))
     setAnchor(measureAnchor())
     if (prefersReducedMotion()) {
       setPhase("open")
@@ -196,8 +210,19 @@ export function CommandPalette() {
     }
   }, [phase])
 
+  useEffect(() => {
+    if (typeof window === "undefined" || cachedSearchIndex) return
+    const load = () => void loadSearchIndex().then((index) => setSearchIndex(index))
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(load, { timeout: 3000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const timer = window.setTimeout(load, 1200)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   const hasQuery = query.trim().length > 0
-  const matches = useMemo(() => filterEntries(query), [query])
+  const matches = useMemo(() => filterEntries(searchIndex, query), [searchIndex, query])
   const isExpanded = phase === "open"
   const showResults = isExpanded && hasQuery
 

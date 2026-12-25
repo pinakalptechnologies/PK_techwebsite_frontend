@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react"
 
 import { TestimonialsMarquee3D } from "@/components/ui/3d-testimonials"
-import { TESTIMONIALS, TESTIMONIAL_PLACEHOLDERS } from "@/content/site"
+import { TESTIMONIALS, TESTIMONIAL_PLACEHOLDERS } from "@/content/siteCore"
 import { prefersReducedMotion } from "@/lib/media"
 
 function clamp01(value: number) {
