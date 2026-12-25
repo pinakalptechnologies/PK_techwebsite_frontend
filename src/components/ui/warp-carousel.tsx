@@ -1396,7 +1396,7 @@ export function WarpCarousel({
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) startEngine();
         },
-        { rootMargin: "400px 0px" },
+        { rootMargin: "0px 0px", threshold: 0.05 },
       );
       wakeIo.observe(wrap);
     }

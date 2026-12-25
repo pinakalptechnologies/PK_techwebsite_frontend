@@ -4,7 +4,8 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { CommandPalette } from "@/components/site/CommandPalette"
 import { PillarTransitionOverlay } from "@/components/site/PillarTransitionOverlay"
 import { CLIENT_LOGOS, TESTIMONIALS } from "@/content/site"
-import { PILLAR_FLIGHT_EVENT, type PillarFlightDetail } from "@/content/pillarThemes"
+import { PILLAR_FLIGHT_EVENT, setFlightActive, type PillarFlightDetail } from "@/content/pillarThemes"
+import { prefersReducedMotion, preloadAndDecodeImage } from "@/lib/media"
 import { prefetchTechHome } from "@/pages/techHome"
 import { HomeModeSwitch } from "@/components/site/HomeModeSwitch"
 import { NavPill } from "@/components/site/NavPill"
@@ -58,9 +59,7 @@ function EdgeFlareVeil() {
 
   return (
     <>
-      <div className="edge-flare-slice edge-flare-l1" aria-hidden="true" />
       <div className="edge-flare-slice edge-flare-l2" aria-hidden="true" />
-      <div className="edge-flare-slice edge-flare-l3" aria-hidden="true" />
       <div className="edge-flare-slice edge-flare-l4" aria-hidden="true" />
     </>
   )
@@ -81,29 +80,26 @@ const whenIdle = () =>
     else window.setTimeout(resolve, 200)
   })
 
-/** Downloads every page and image after the first page has loaded, one step per idle moment so scrolling stays smooth. */
+/** Pre-decodes home images right after load, then prefetches routes one per idle tick so transitions stay smooth. */
 async function preloadSite(signal: AbortSignal) {
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
   if (connection?.saveData) return
   if (document.readyState !== "complete") {
     await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }))
   }
+  await whenIdle()
+  if (signal.aborted) return
+  const images = [
+    ...CLIENT_LOGOS.flatMap((logo) => [logo.monoSrc ?? logo.logoSrc, logo.logoSrc]),
+    ...TESTIMONIALS.map((item) => item.avatarSrc),
+  ]
+  for (const src of new Set(images)) {
+    void preloadAndDecodeImage(src)
+  }
   for (const load of PRELOAD_PAGES) {
     await whenIdle()
     if (signal.aborted) return
     await load().catch(() => undefined)
-  }
-  await whenIdle()
-  if (signal.aborted) return
-  const images = [
-    ...CLIENT_LOGOS.flatMap((logo) => [logo.logoSrc, logo.monoSrc]),
-    ...TESTIMONIALS.map((item) => item.avatarSrc),
-  ]
-  for (const src of new Set(images)) {
-    if (!src) continue
-    const image = new Image()
-    image.fetchPriority = "low"
-    image.src = src
   }
 }
 
@@ -169,8 +165,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       if (!to || to === pathnameRef.current) return
 
       clearTimers()
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      if (reduced) {
+      if (prefersReducedMotion()) {
         window.scrollTo({ top: 0, behavior: "instant" })
         navigateRef.current(to)
         setMorphPhase("idle")
@@ -205,8 +200,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-focus-pull]"))
     if (nodes.length === 0) return
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced || typeof IntersectionObserver === "undefined") {
+    if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
       nodes.forEach((el) => el.classList.add("is-in-focus"))
       return
     }
@@ -262,16 +256,22 @@ export function SiteShell({ children }: { children: ReactNode }) {
     const onFlight = (event: Event) => {
       const detail = (event as CustomEvent<PillarFlightDetail>).detail
       if (!detail?.to || !detail.rect) return
+      setFlightActive(true)
       setFlight((current) => current ?? detail)
     }
     window.addEventListener(PILLAR_FLIGHT_EVENT, onFlight)
-    return () => window.removeEventListener(PILLAR_FLIGHT_EVENT, onFlight)
+    return () => {
+      window.removeEventListener(PILLAR_FLIGHT_EVENT, onFlight)
+      setFlightActive(false)
+    }
   }, [])
 
   useEffect(() => {
+    setFlightActive(Boolean(flight))
     if (!flight) return
     if (flight.direction === "reverse" || flight.direction === "home-return") return
     if (location.pathname === "/" || location.pathname === flight.to) return
+    setFlightActive(false)
     setFlight(null)
   }, [flight, location.pathname])
 
@@ -324,7 +324,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <EdgeFlareVeil />
       <HomeModeSwitch />
       <CommandPalette />
-      {flight ? <PillarTransitionOverlay detail={flight} onFinish={() => setFlight(null)} /> : null}
+      {flight ? (
+        <PillarTransitionOverlay
+          detail={flight}
+          onFinish={() => {
+            setFlightActive(false)
+            setFlight(null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

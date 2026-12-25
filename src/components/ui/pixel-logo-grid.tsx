@@ -1,9 +1,15 @@
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import type { ClientLogoSlot } from "@/content/site"
+import { prefersReducedMotion } from "@/lib/media"
 
-/** "Trusted by" wall: monochrome logos in a ruled grid. Hovering a tile names the client and hatches that tile. */
+const TYPE_INTERVAL_MS = 22
+
+/** "Trusted by" wall: monochrome logos in a hairline grid matching the Visionaries layout. */
 export function PixelLogoGrid({ logos, intro }: { logos: ClientLogoSlot[]; intro: string }) {
+  const introRef = useRef<HTMLParagraphElement>(null)
+  const [typedCount, setTypedCount] = useState(0)
+  const [started, setStarted] = useState(false)
   const [active, setActive] = useState<ClientLogoSlot | null>(null)
   const next = active ? active.name : "150+ clients"
   const [face, setFace] = useState({ current: next, previous: null as string | null, tick: 0 })
@@ -12,12 +18,54 @@ export function PixelLogoGrid({ logos, intro }: { logos: ClientLogoSlot[]; intro
     setFace((prev) => (prev.current === next ? prev : { current: next, previous: prev.current, tick: prev.tick + 1 }))
   }, [next])
 
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setTypedCount(intro.length)
+      setStarted(true)
+      return
+    }
+    const el = introRef.current
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setTypedCount(intro.length)
+      setStarted(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect()
+          setStarted(true)
+        }
+      },
+      { threshold: 0.25 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [intro])
+
+  useEffect(() => {
+    if (!started || typedCount >= intro.length) return
+    const timer = window.setTimeout(() => {
+      setTypedCount((count) => Math.min(intro.length, count + 1))
+    }, TYPE_INTERVAL_MS)
+    return () => window.clearTimeout(timer)
+  }, [started, typedCount, intro.length])
+
+  const isTyping = started && typedCount < intro.length
+
   return (
     <div className="logo-wall">
-      <p className="logo-wall-intro" data-sgr-stagger="0">{intro}</p>
-      <h2 id="trusted-by-title" className="logo-wall-label" data-sgr-stagger="0.3" aria-live="polite">
+      <p ref={introRef} className="logo-wall-intro">
+        <span className="logo-wall-intro-ghost" aria-hidden="true">{intro}</span>
+        <span className="sr-only">{intro}</span>
+        <span className="logo-wall-intro-live" aria-hidden="true">
+          {intro.slice(0, typedCount)}
+          {isTyping ? <span className="logo-wall-caret" /> : null}
+        </span>
+      </p>
+      <h2 id="trusted-by-title" className="logo-wall-label" aria-live="polite">
         <span className="logo-wall-label-line">
-          Trusted by{" "}
+          <span>Trusted by</span>
           <span className="logo-wall-dial">
             {face.previous ? <span key={`out-${face.tick}`} className="logo-wall-dial-text is-out" aria-hidden="true">{face.previous}</span> : null}
             <span key={`in-${face.tick}`} className={face.tick ? "logo-wall-dial-text is-in" : "logo-wall-dial-text"}>{face.current}</span>
@@ -25,11 +73,10 @@ export function PixelLogoGrid({ logos, intro }: { logos: ClientLogoSlot[]; intro
         </span>
       </h2>
       <ul className="logo-wall-grid">
-        {logos.map((logo, index) => (
+        {logos.map((logo) => (
           <li
             key={logo.id}
             className="logo-wall-tile"
-            data-sgr-stagger={(0.6 + index * 0.08).toFixed(2)}
             onPointerEnter={(event) => {
               if (event.pointerType === "mouse") setActive(logo)
             }}
@@ -41,9 +88,8 @@ export function PixelLogoGrid({ logos, intro }: { logos: ClientLogoSlot[]; intro
               <img
                 src={logo.monoSrc ?? logo.logoSrc}
                 alt={logo.name}
-                loading="lazy"
+                loading="eager"
                 decoding="async"
-                style={{ "--logo-h": `${logo.logoHeight ?? 40}px` } as CSSProperties}
               />
             ) : (
               <span className="logo-wall-name">{logo.name}</span>

@@ -5,15 +5,6 @@ import { Link, useNavigate } from "react-router-dom"
 import { domains, pillarPathForSlug, type ViewMode } from "@/content/site"
 
 const ORBIT_OFFSETS = [-3, -2, -1, 0, 1, 2, 3]
-const MORPH_OFFSETS = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
-
-type DialPhase = "origin" | "morphing" | "orbit"
-
-type InvertDelta = {
-  dx: number
-  dy: number
-  scale: number
-}
 
 function mod(n: number, m: number): number {
   return ((n % m) + m) % m
@@ -37,11 +28,9 @@ function orbitStyle(rel: number, radius: number) {
 export function ServicesDial({
   viewMode,
   variant = "detailed",
-  suppressMorph = false,
 }: {
   viewMode: ViewMode
   variant?: "minimal" | "detailed"
-  suppressMorph?: boolean
 }) {
   const navigate = useNavigate()
   const sectionRef = useRef<HTMLElement>(null)
@@ -51,13 +40,7 @@ export function ServicesDial({
   const currentSlotRef = useRef(0)
   const startTickRef = useRef<() => void>(() => {})
   const snapTimerRef = useRef<number | null>(null)
-  const morphTimersRef = useRef<number[]>([])
-  const hasPlayedMorphRef = useRef(false)
-  const waveTimerRef = useRef<number | null>(null)
   const [renderSlot, setRenderSlot] = useState(0)
-  const [arrowWave, setArrowWave] = useState(false)
-  const [dialPhase, setDialPhase] = useState<DialPhase>("orbit")
-  const [invertMap, setInvertMap] = useState<Record<string, InvertDelta>>({})
   const [isCompact, setIsCompact] = useState(false)
   const [radiusPx, setRadiusPx] = useState(490)
   const railRef = useRef<HTMLDivElement>(null)
@@ -84,114 +67,6 @@ export function ServicesDial({
   const activeDomain = domains[activeIdx]
   const activeDomainHref = `${pillarPathForSlug(activeDomain.pillarSlug)}#${activeDomain.id}`
 
-  useEffect(() => {
-    setArrowWave(false)
-    if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current)
-    waveTimerRef.current = window.setTimeout(() => {
-      setArrowWave(true)
-      waveTimerRef.current = null
-    }, 1000)
-    return () => {
-      if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current)
-    }
-  }, [activeIdx])
-
-  function clearMorphTimers() {
-    for (const t of morphTimersRef.current) window.clearTimeout(t)
-    morphTimersRef.current = []
-  }
-
-  function settleOrbitImmediately() {
-    clearMorphTimers()
-    setDialPhase("orbit")
-    setInvertMap({})
-  }
-
-  // Table -> Circular Dial FLIP morph when scrolling down from the 4-column sector matrix
-  useEffect(() => {
-    if (typeof window === "undefined" || suppressMorph || isCompact) return
-    const sec = sectionRef.current
-    const track = document.getElementById("dial-curtain-track")
-    if (!sec || !track) return
-
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced) return
-
-    const playMorphFromMatrix = () => {
-      if (hasPlayedMorphRef.current) return
-      const matrixNodes = Array.from(document.querySelectorAll<HTMLElement>("[data-matrix-domain]"))
-      if (matrixNodes.length === 0) return
-
-      const dialEl = dialHalfRef.current
-      if (!dialEl) return
-      const dialRect = dialEl.getBoundingClientRect()
-      const anchorX = dialRect.left + 112
-      const anchorY = dialRect.top + dialRect.height / 2
-
-      // Measure each sector row inside the 4-column table to compute its exact FLIP invert delta
-      const nextInvert: Record<string, InvertDelta> = {}
-      const cSlot = Math.round(currentSlotRef.current)
-      for (const offset of MORPH_OFFSETS) {
-        const slot = cSlot + offset
-        const domain = domains[mod(slot, total)]
-        const matrixEl = document.querySelector<HTMLElement>(`[data-matrix-domain="${domain.id}"]`)
-        if (!matrixEl) continue
-        const mRect = matrixEl.getBoundingClientRect()
-        const rel = slot - currentSlotRef.current
-        const angleDeg = rel * 8.6
-        const rad = (angleDeg * Math.PI) / 180
-        const radius = 490
-        const orbitX = anchorX + (Math.cos(rad) - 1) * radius
-        const orbitY = anchorY + Math.sin(rad) * radius
-
-        const srcX = mRect.left + 12
-        const srcY = Math.max(dialRect.top + 8, Math.min(dialRect.bottom - 12, mRect.top + mRect.height / 2))
-        nextInvert[domain.id] = {
-          dx: srcX - orbitX,
-          dy: srcY - orbitY,
-          scale: 0.42,
-        }
-      }
-
-      if (Object.keys(nextInvert).length === 0) return
-      hasPlayedMorphRef.current = true
-      clearMorphTimers()
-      setInvertMap(nextInvert)
-      setDialPhase("origin")
-
-      const t1 = window.setTimeout(() => {
-        setDialPhase("morphing")
-        const t2 = window.setTimeout(() => {
-          setDialPhase("orbit")
-          setInvertMap({})
-        }, 1040)
-        morphTimersRef.current.push(t2)
-      }, 34)
-      morphTimersRef.current.push(t1)
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            playMorphFromMatrix()
-          } else if (entry.boundingClientRect.top > window.innerHeight * 0.85) {
-            // Re-arm cleanly if user scrolls all the way back above OUR SERVICES into the table
-            hasPlayedMorphRef.current = false
-            settleOrbitImmediately()
-          }
-        }
-      },
-      { threshold: 0.12 },
-    )
-
-    observer.observe(track)
-    return () => {
-      observer.disconnect()
-      clearMorphTimers()
-    }
-  }, [suppressMorph, isCompact, total])
-
   // Smooth slot tween. Page scroll owns the dial so the pin is not a wheel trap.
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -205,15 +80,12 @@ export function ServicesDial({
       const settled = reduced || Math.abs(diff) < 0.0015
       const current = settled ? targetSlotRef.current : previous + diff * 0.16
       currentSlotRef.current = current
-      const inOrbit = sectionRef.current?.classList.contains("is-orbit")
-      if (inOrbit) {
-        for (const [slot, el] of itemRefs.current) {
-          const { opacity, transform } = orbitStyle(slot - current, radiusPx)
-          el.style.opacity = opacity
-          el.style.transform = transform
-        }
+      for (const [slot, el] of itemRefs.current) {
+        const { opacity, transform } = orbitStyle(slot - current, radiusPx)
+        el.style.opacity = opacity
+        el.style.transform = transform
       }
-      if (settled || !inOrbit || Math.round(current) !== Math.round(previous)) setRenderSlot(current)
+      if (settled || Math.round(current) !== Math.round(previous)) setRenderSlot(current)
       raf = settled ? 0 : requestAnimationFrame(tick)
     }
 
@@ -248,7 +120,6 @@ export function ServicesDial({
     const onLeftWheel = (event: WheelEvent) => {
       event.preventDefault()
       event.stopPropagation()
-      settleOrbitImmediately()
       const now = performance.now()
       accum += event.deltaY
       if (now - lastStep < 150) return
@@ -266,16 +137,7 @@ export function ServicesDial({
     }
   }, [isCompact])
 
-  useEffect(() => {
-    if (!isCompact || !railRef.current) return
-    const activeBtn = railRef.current.querySelector<HTMLElement>(`[data-rail-idx="${activeIdx}"]`)
-    if (activeBtn) {
-      activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" })
-    }
-  }, [isCompact, activeIdx])
-
   function rotateBy(delta: number) {
-    settleOrbitImmediately()
     if (snapTimerRef.current !== null) {
       window.clearTimeout(snapTimerRef.current)
       snapTimerRef.current = null
@@ -285,7 +147,6 @@ export function ServicesDial({
   }
 
   function snapToSlot(slot: number) {
-    settleOrbitImmediately()
     if (snapTimerRef.current !== null) {
       window.clearTimeout(snapTimerRef.current)
       snapTimerRef.current = null
@@ -298,14 +159,13 @@ export function ServicesDial({
   const centerSlot = Math.round(renderSlot)
   const activeNum = String(activeIdx + 1).padStart(2, "0")
   const previewNames = activeDomain.services.slice(0, 4).map((item) => item.name)
-  const offsets = dialPhase === "orbit" ? ORBIT_OFFSETS : MORPH_OFFSETS
 
   return (
     <div id="dial-curtain-track" className={`dial-curtain-wrap${isCompact ? " is-compact" : ""}`}>
       <section
         ref={sectionRef}
         id="dial-services"
-        className={`dial-section is-${dialPhase}${isMinimal ? " is-minimal" : ""}${isCompact ? " is-compact" : ""}`}
+        className={`dial-section${isMinimal ? " is-minimal" : ""}${isCompact ? " is-compact" : ""}`}
         aria-label="Our services orbital directory"
       >
         <div className="dial-inner">
@@ -412,37 +272,17 @@ export function ServicesDial({
                   }
                 }}
               >
-                <span className={`dial-center-arrow${arrowWave ? " is-wave" : ""}`} aria-hidden="true">
+                <span className="dial-center-arrow" aria-hidden="true">
                   <ArrowRight size={38} strokeWidth={1.75} />
-                  <svg className="dial-arrow-wave" viewBox="0 0 72 16" width="72" height="16" aria-hidden="true">
-                    <path
-                      pathLength="72"
-                      d="M0 8 C6 8 6 2 12 2 S18 8 24 8 S30 14 36 14 S42 8 48 8 S54 2 60 2 S66 8 72 8"
-                    />
-                  </svg>
                 </span>
 
                 <div className="dial-wheel">
-                  {offsets.map((offset) => {
+                  {ORBIT_OFFSETS.map((offset) => {
                     const slot = centerSlot + offset
                     const domainIdx = mod(slot, total)
                     const domain = domains[domainIdx]
-                    const { tx, ty, opacity, transform } = orbitStyle(slot - renderSlot, radiusPx)
-                    const isCenter = dialPhase !== "origin" && offset === 0
-                    const inv = invertMap[domain.id]
-
-                    const style =
-                      dialPhase === "origin" && inv
-                        ? {
-                            opacity: 0.78,
-                            transform: `translate3d(${(tx + inv.dx).toFixed(1)}px, calc(-50% + ${(ty + inv.dy).toFixed(1)}px), 0) rotate(0deg) scale(${inv.scale})`,
-                            transitionDelay: "0ms",
-                          }
-                        : {
-                            opacity,
-                            transform,
-                            transitionDelay: dialPhase === "morphing" ? `${(domainIdx % 6) * 24}ms` : "0ms",
-                          }
+                    const { opacity, transform } = orbitStyle(slot - renderSlot, radiusPx)
+                    const isCenter = offset === 0
 
                     return (
                       <button
@@ -455,12 +295,8 @@ export function ServicesDial({
                         role="option"
                         aria-selected={isCenter}
                         className={isCenter ? "dial-item is-center" : "dial-item"}
-                        style={style}
+                        style={{ opacity, transform }}
                         onClick={() => {
-                          if (dialPhase !== "orbit") {
-                            snapToSlot(slot)
-                            return
-                          }
                           if (isCenter) {
                             navigate(`${pillarPathForSlug(domain.pillarSlug)}#${domain.id}`)
                           } else {

@@ -23,7 +23,7 @@ export function Marquee({
   pauseOnHover = false,
   children,
   vertical = false,
-  repeat = 3,
+  repeat = 2,
   ariaLabel,
   ariaLive = "off",
   ariaRole = "marquee",
@@ -110,7 +110,8 @@ function MarqueeTestimonialCard({
             <img
               src={item.avatarSrc}
               alt={item.authorName}
-              loading="lazy"
+              loading="eager"
+              decoding="async"
               onError={() => setFailedSrc(item.avatarSrc ?? null)}
             />
           ) : (
@@ -137,11 +138,19 @@ function MarqueeTestimonialCard({
   )
 }
 
-function rotate<T>(list: T[], offset: number): T[] {
-  if (list.length === 0) return []
-  const shift = ((offset % list.length) + list.length) % list.length
-  return [...list.slice(shift), ...list.slice(0, shift)]
-}
+const MARQUEE_COLUMNS: ReadonlyArray<{
+  id: string
+  reverse: boolean
+  duration: string
+  delay: string
+  offset: number
+  hideClass?: string
+}> = [
+  { id: "col-1", reverse: false, duration: "38s", delay: "-6s", offset: 0 },
+  { id: "col-2", reverse: true, duration: "46s", delay: "-18s", offset: 3 },
+  { id: "col-3", reverse: false, duration: "42s", delay: "-11s", offset: 6, hideClass: "pk-mcol-md" },
+  { id: "col-4", reverse: true, duration: "50s", delay: "-27s", offset: 8, hideClass: "pk-mcol-lg" },
+]
 
 export function TestimonialsMarquee3D({
   items,
@@ -152,6 +161,17 @@ export function TestimonialsMarquee3D({
 }) {
   const stageRef = React.useRef<HTMLDivElement>(null)
   const [inView, setInView] = React.useState(false)
+
+  // Precompute indexed card lists once per items change instead of rotate() + indexOf() per render.
+  const columnCards = React.useMemo(() => {
+    const len = items.length
+    if (len === 0) return []
+    const indexed = items.map((item, idx) => ({ item, idx }))
+    return MARQUEE_COLUMNS.map((col) => {
+      const shift = ((col.offset % len) + len) % len
+      return Array.from({ length: len }, (_, k) => indexed[(shift + k) % len])
+    })
+  }, [items])
 
   React.useEffect(() => {
     const el = stageRef.current
@@ -169,20 +189,6 @@ export function TestimonialsMarquee3D({
 
   if (items.length === 0) return null
 
-  const columns: ReadonlyArray<{
-    id: string
-    reverse: boolean
-    duration: string
-    delay: string
-    offset: number
-    hideClass?: string
-  }> = [
-    { id: "col-1", reverse: false, duration: "38s", delay: "-6s", offset: 0 },
-    { id: "col-2", reverse: true, duration: "46s", delay: "-18s", offset: 3 },
-    { id: "col-3", reverse: false, duration: "42s", delay: "-11s", offset: 6, hideClass: "pk-mcol-md" },
-    { id: "col-4", reverse: true, duration: "50s", delay: "-27s", offset: 8, hideClass: "pk-mcol-lg" },
-  ]
-
   return (
     <div
       ref={stageRef}
@@ -190,35 +196,32 @@ export function TestimonialsMarquee3D({
       aria-label="Client testimonials showcase"
     >
       <div className="pk-marquee-plane">
-        {columns.map((col) => {
-          const ordered = rotate(items, col.offset)
-          return (
-            <Marquee
-              key={col.id}
-              vertical
-              pauseOnHover
-              reverse={col.reverse}
-              repeat={3}
-              className={cn("pk-marquee-col", col.hideClass)}
-              style={
-                {
-                  ["--pk-duration" as string]: col.duration,
-                  ["--pk-delay" as string]: col.delay,
-                } as CSSProperties
-              }
-              ariaLabel={isPlaceholder ? "Placeholder testimonial column" : "Client testimonial column"}
-            >
-              {ordered.map((item, idx) => (
-                <MarqueeTestimonialCard
-                  key={`${col.id}-${item.id}`}
-                  item={item}
-                  index={items.indexOf(item) >= 0 ? items.indexOf(item) : idx}
-                  isPlaceholder={isPlaceholder}
-                />
-              ))}
-            </Marquee>
-          )
-        })}
+        {MARQUEE_COLUMNS.map((col, colIndex) => (
+          <Marquee
+            key={col.id}
+            vertical
+            pauseOnHover
+            reverse={col.reverse}
+            repeat={2}
+            className={cn("pk-marquee-col", col.hideClass)}
+            style={
+              {
+                ["--pk-duration" as string]: col.duration,
+                ["--pk-delay" as string]: col.delay,
+              } as CSSProperties
+            }
+            ariaLabel={isPlaceholder ? "Placeholder testimonial column" : "Client testimonial column"}
+          >
+            {columnCards[colIndex].map(({ item, idx }) => (
+              <MarqueeTestimonialCard
+                key={`${col.id}-${item.id}`}
+                item={item}
+                index={idx}
+                isPlaceholder={isPlaceholder}
+              />
+            ))}
+          </Marquee>
+        ))}
       </div>
 
       {/* Non-rotated edge vignette masks blending seamlessly into obsidian ground */}
